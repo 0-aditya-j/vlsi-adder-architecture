@@ -1,0 +1,105 @@
+Q5j: OAI21 k=1.5, schematic vs post-layout extraction (Aditya-2025112003-Q5j)
+
+.include TSMC_180nm.txt
+.include oai21_k15_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.global gnd vdd
+
+* schematic transistors and cell, same form as in Q3
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt oai21 a b c y k=1
+Xpa u a vdd pm w={4*Wu*k}
+Xpb y b u pm w={4*Wu*k}
+Xpc y c vdd pm w={2*Wu*k}
+Xna x a gnd nm w={2*Wu*k}
+Xnb x b gnd nm w={2*Wu*k}
+Xnc y c x nm w={2*Wu*k}
+.ends
+* load: the 20L/10L inverter used in Q3
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+
+* input vectors (a b c), 2 ns each: 000 001 101 001 011 001 000 100 101 100 110 111 110 010 011 010 000; only one input changes per step
+Vdd vdd gnd 'SUPPLY'
+Va a gnd pwl(0 0 4n 0 4.05n 'SUPPLY' 6n 'SUPPLY' 6.05n 0 14n 0 14.05n 'SUPPLY' 26n 'SUPPLY' 26.05n 0)
+Vb b gnd pwl(0 0 8n 0 8.05n 'SUPPLY' 10n 'SUPPLY' 10.05n 0 20n 0 20.05n 'SUPPLY' 32n 'SUPPLY' 32.05n 0)
+Vc c gnd pwl(0 0 2n 0 2.05n 'SUPPLY' 12n 'SUPPLY' 12.05n 0 16n 0 16.05n 'SUPPLY' 18n 'SUPPLY' 18.05n 0 22n 0 22.05n 'SUPPLY' 24n 'SUPPLY' 24.05n 0 28n 0 28.05n 'SUPPLY' 30n 'SUPPLY' 30.05n 0)
+Xs a b c ys oai21 k=1.5
+Xe a b c ye vdd gnd oai21_k15
+XLs ys load
+XLe ye load
+* ideal reference output
+Bda da gnd V = v(a)>0.9
+Bdb db gnd V = v(b)>0.9
+Bdc dc gnd V = v(c)>0.9
+Be  e gnd V = SUPPLY*(1-(v(da)+v(db)-v(da)*v(db))*v(dc))
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 34n
+* functional check: compare both outputs with the reference at the end of each 2 ns vector
+let bad = 0
+let n = 0
+while n < 17
+  let tt = (2*n+1.8)*1e-9
+  meas tran vs find v(ys) at=$&tt
+  meas tran ve find v(ye) at=$&tt
+  meas tran vr find v(e) at=$&tt
+  let bad = bad + (abs(vs-vr) gt 0.1) + (abs(ve-vr) gt 0.1)
+  let n = n + 1
+end
+* delays (50 %), every arc where y switches
+meas tran thl_au_2_s trig v(a) val=0.9 rise=1 targ v(ys) val=0.9 fall=1
+meas tran thl_au_2_e trig v(a) val=0.9 rise=1 targ v(ye) val=0.9 fall=1
+meas tran tlh_ad_3_s trig v(a) val=0.9 fall=1 targ v(ys) val=0.9 rise=1
+meas tran tlh_ad_3_e trig v(a) val=0.9 fall=1 targ v(ye) val=0.9 rise=1
+meas tran thl_bu_4_s trig v(b) val=0.9 rise=1 targ v(ys) val=0.9 fall=2
+meas tran thl_bu_4_e trig v(b) val=0.9 rise=1 targ v(ye) val=0.9 fall=2
+meas tran tlh_bd_5_s trig v(b) val=0.9 fall=1 targ v(ys) val=0.9 rise=2
+meas tran tlh_bd_5_e trig v(b) val=0.9 fall=1 targ v(ye) val=0.9 rise=2
+meas tran thl_cu_8_s trig v(c) val=0.9 rise=2 targ v(ys) val=0.9 fall=3
+meas tran thl_cu_8_e trig v(c) val=0.9 rise=2 targ v(ye) val=0.9 fall=3
+meas tran tlh_cd_9_s trig v(c) val=0.9 fall=2 targ v(ys) val=0.9 rise=3
+meas tran tlh_cd_9_e trig v(c) val=0.9 fall=2 targ v(ye) val=0.9 rise=3
+meas tran thl_cu_11_s trig v(c) val=0.9 rise=3 targ v(ys) val=0.9 fall=4
+meas tran thl_cu_11_e trig v(c) val=0.9 rise=3 targ v(ye) val=0.9 fall=4
+meas tran tlh_cd_12_s trig v(c) val=0.9 fall=3 targ v(ys) val=0.9 rise=4
+meas tran tlh_cd_12_e trig v(c) val=0.9 fall=3 targ v(ye) val=0.9 rise=4
+meas tran thl_cu_14_s trig v(c) val=0.9 rise=4 targ v(ys) val=0.9 fall=5
+meas tran thl_cu_14_e trig v(c) val=0.9 rise=4 targ v(ye) val=0.9 fall=5
+meas tran tlh_cd_15_s trig v(c) val=0.9 fall=4 targ v(ys) val=0.9 rise=5
+meas tran tlh_cd_15_e trig v(c) val=0.9 fall=4 targ v(ye) val=0.9 rise=5
+echo "---- OAI21 k=1.5: schematic vs extracted (s) ----"
+echo "tpHL (a rises, b=0, c=1)           sch $&thl_au_2_s  ext $&thl_au_2_e"
+echo "tpLH (a falls, b=0, c=1)           sch $&tlh_ad_3_s  ext $&tlh_ad_3_e"
+echo "tpHL (b rises, a=0, c=1)           sch $&thl_bu_4_s  ext $&thl_bu_4_e"
+echo "tpLH (b falls, a=0, c=1)           sch $&tlh_bd_5_s  ext $&tlh_bd_5_e"
+echo "tpHL (c rises, a=1, b=0)           sch $&thl_cu_8_s  ext $&thl_cu_8_e"
+echo "tpLH (c falls, a=1, b=0)           sch $&tlh_cd_9_s  ext $&tlh_cd_9_e"
+echo "tpHL (c rises, a=1, b=1)           sch $&thl_cu_11_s  ext $&thl_cu_11_e"
+echo "tpLH (c falls, a=1, b=1)           sch $&tlh_cd_12_s  ext $&tlh_cd_12_e"
+echo "tpHL (c rises, a=0, b=1)           sch $&thl_cu_14_s  ext $&thl_cu_14_e"
+echo "tpLH (c falls, a=0, b=1)           sch $&tlh_cd_15_s  ext $&tlh_cd_15_e"
+echo "wrong outputs (0 expected): $&bad"
+let in_a = v(a)+8
+let in_b = v(b)+6
+let in_c = v(c)+4
+let o_sch = v(ys)+2
+let o_ext = v(ye)
+set curplottitle="Aditya-2025112003-Q5j"
+plot in_a in_b in_c o_sch o_ext
+hardcopy q5j_oai21_k15.eps in_a in_b in_c o_sch o_ext
+.endc
+.end

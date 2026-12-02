@@ -1,0 +1,163 @@
+Q10: Post-layout fmax bisection and verification (Aditya-2025112003-Q10a)
+
+.include TSMC_180nm.txt
+.include elm_top_ext.sub
+
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Tclk=700p
+.param Tr=50p
+
+.global gnd vdd
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+* ============================ supply, clock, parameterized 26-vector stimulus ============================
+Vdd  vdd gnd 'SUPPLY'
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+
+Va0 a0i gnd pwl(0 0 {3.2*Tclk} 0 {3.2*Tclk+Tr} 1.8 {7.2*Tclk} 1.8 {7.2*Tclk+Tr} 0 {8.2*Tclk} 0 {8.2*Tclk+Tr} 1.8 {9.2*Tclk} 1.8 {9.2*Tclk+Tr} 0 {10.2*Tclk} 0 {10.2*Tclk+Tr} 1.8 {13.2*Tclk} 1.8 {13.2*Tclk+Tr} 0 {15.2*Tclk} 0 {15.2*Tclk+Tr} 1.8)
+Vb0 b0i gnd pwl(0 0 {4.2*Tclk} 0 {4.2*Tclk+Tr} 1.8 {5.2*Tclk} 1.8 {5.2*Tclk+Tr} 0 {7.2*Tclk} 0 {7.2*Tclk+Tr} 1.8 {10.2*Tclk} 1.8 {10.2*Tclk+Tr} 0 {12.2*Tclk} 0 {12.2*Tclk+Tr} 1.8 {16.2*Tclk} 1.8 {16.2*Tclk+Tr} 0)
+Va1 a1i gnd pwl(0 0 {2.2*Tclk} 0 {2.2*Tclk+Tr} 1.8 {3.2*Tclk} 1.8 {3.2*Tclk+Tr} 0 {4.2*Tclk} 0 {4.2*Tclk+Tr} 1.8 {5.2*Tclk} 1.8 {5.2*Tclk+Tr} 0 {7.2*Tclk} 0 {7.2*Tclk+Tr} 1.8 {9.2*Tclk} 1.8 {9.2*Tclk+Tr} 0 {13.2*Tclk} 0 {13.2*Tclk+Tr} 1.8)
+Vb1 b1i gnd pwl(0 0 {3.2*Tclk} 0 {3.2*Tclk+Tr} 1.8 {4.2*Tclk} 1.8 {4.2*Tclk+Tr} 0 {5.2*Tclk} 0 {5.2*Tclk+Tr} 1.8 {7.2*Tclk} 1.8 {7.2*Tclk+Tr} 0 {8.2*Tclk} 0 {8.2*Tclk+Tr} 1.8 {9.2*Tclk} 1.8 {9.2*Tclk+Tr} 0 {13.2*Tclk} 0 {13.2*Tclk+Tr} 1.8 {14.2*Tclk} 1.8 {14.2*Tclk+Tr} 0)
+Va2 a2i gnd pwl(0 0 {6.2*Tclk} 0 {6.2*Tclk+Tr} 1.8 {7.2*Tclk} 1.8 {7.2*Tclk+Tr} 0 {9.2*Tclk} 0 {9.2*Tclk+Tr} 1.8 {10.2*Tclk} 1.8 {10.2*Tclk+Tr} 0 {11.2*Tclk} 0 {11.2*Tclk+Tr} 1.8 {12.2*Tclk} 1.8 {12.2*Tclk+Tr} 0 {13.2*Tclk} 0 {13.2*Tclk+Tr} 1.8 {14.2*Tclk} 1.8 {14.2*Tclk+Tr} 0 {15.2*Tclk} 0 {15.2*Tclk+Tr} 1.8)
+Vb2 b2i gnd pwl(0 0 {2.2*Tclk} 0 {2.2*Tclk+Tr} 1.8 {3.2*Tclk} 1.8 {3.2*Tclk+Tr} 0 {7.2*Tclk} 0 {7.2*Tclk+Tr} 1.8 {9.2*Tclk} 1.8 {9.2*Tclk+Tr} 0 {10.2*Tclk} 0 {10.2*Tclk+Tr} 1.8 {13.2*Tclk} 1.8 {13.2*Tclk+Tr} 0 {15.2*Tclk} 0 {15.2*Tclk+Tr} 1.8 {16.2*Tclk} 1.8 {16.2*Tclk+Tr} 0)
+Va3 a3i gnd pwl(0 0 {2.2*Tclk} 0 {2.2*Tclk+Tr} 1.8 {3.2*Tclk} 1.8 {3.2*Tclk+Tr} 0 {4.2*Tclk} 0 {4.2*Tclk+Tr} 1.8 {5.2*Tclk} 1.8 {5.2*Tclk+Tr} 0 {6.2*Tclk} 0 {6.2*Tclk+Tr} 1.8 {7.2*Tclk} 1.8 {7.2*Tclk+Tr} 0 {9.2*Tclk} 0 {9.2*Tclk+Tr} 1.8 {10.2*Tclk} 1.8 {10.2*Tclk+Tr} 0 {11.2*Tclk} 0 {11.2*Tclk+Tr} 1.8 {13.2*Tclk} 1.8 {13.2*Tclk+Tr} 0 {15.2*Tclk} 0 {15.2*Tclk+Tr} 1.8)
+Vb3 b3i gnd pwl(0 0 {7.2*Tclk} 0 {7.2*Tclk+Tr} 1.8 {8.2*Tclk} 1.8 {8.2*Tclk+Tr} 0 {13.2*Tclk} 0 {13.2*Tclk+Tr} 1.8 {14.2*Tclk} 1.8 {14.2*Tclk+Tr} 0 {15.2*Tclk} 0 {15.2*Tclk+Tr} 1.8 {16.2*Tclk} 1.8 {16.2*Tclk+Tr} 0)
+Vc0 c0i gnd pwl(0 0 {2.2*Tclk} 0 {2.2*Tclk+Tr} 1.8 {3.2*Tclk} 1.8 {3.2*Tclk+Tr} 0 {5.2*Tclk} 0 {5.2*Tclk+Tr} 1.8 {6.2*Tclk} 1.8 {6.2*Tclk+Tr} 0 {10.2*Tclk} 0 {10.2*Tclk+Tr} 1.8 {11.2*Tclk} 1.8 {11.2*Tclk+Tr} 0 {15.2*Tclk} 0 {15.2*Tclk+Tr} 1.8 {16.2*Tclk} 1.8 {16.2*Tclk+Tr} 0 {18.2*Tclk} 0 {18.2*Tclk+Tr} 1.8 {20.2*Tclk} 1.8 {20.2*Tclk+Tr} 0 {22.2*Tclk} 0 {22.2*Tclk+Tr} 1.8 {24.2*Tclk} 1.8 {24.2*Tclk+Tr} 0)
+
+* ============================ extracted circuit ============================
+Xtop a0i a1i a2i a3i b0i b1i b2i b3i c0i clk s0q s1q s2q s3q c4q vdd gnd elm_top
+XL0 s0q load
+XL1 s1q load
+XL2 s2q load
+XL3 s3q load
+XL4 c4q load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+* Store loop variables in const so reset does not clear them
+setplot const
+let lo = 600e-12
+let hi = 700e-12
+let nv = 26
+
+echo "================ Q10 Post-Layout Tclk Bisection ================"
+while (const.hi - const.lo) gt 2e-12
+  let const.tmid = 0.5*(const.lo + const.hi)
+  let const.tstop = 29*const.tmid
+  alterparam Tclk = $&const.tmid
+  reset
+  tran 5p $&const.tstop
+
+  let const.i = 0
+  let const.nbad = 0
+  while const.i < const.nv
+    let ti = (const.i + 0.4)*const.tmid
+    let ts = (const.i + 2)*const.tmid
+    meas tran xa0 find v(a0i) at=$&ti
+    meas tran xa1 find v(a1i) at=$&ti
+    meas tran xa2 find v(a2i) at=$&ti
+    meas tran xa3 find v(a3i) at=$&ti
+    meas tran xb0 find v(b0i) at=$&ti
+    meas tran xb1 find v(b1i) at=$&ti
+    meas tran xb2 find v(b2i) at=$&ti
+    meas tran xb3 find v(b3i) at=$&ti
+    meas tran xc0 find v(c0i) at=$&ti
+    meas tran q0  find v(s0q) at=$&ts
+    meas tran q1  find v(s1q) at=$&ts
+    meas tran q2  find v(s2q) at=$&ts
+    meas tran q3  find v(s3q) at=$&ts
+    meas tran q4  find v(c4q) at=$&ts
+    let ex  = (xa0 gt 0.9) + 2*(xa1 gt 0.9) + 4*(xa2 gt 0.9) + 8*(xa3 gt 0.9) + (xb0 gt 0.9) + 2*(xb1 gt 0.9) + 4*(xb2 gt 0.9) + 8*(xb3 gt 0.9) + (xc0 gt 0.9)
+    let got = (q0 gt 0.9) + 2*(q1 gt 0.9) + 4*(q2 gt 0.9) + 8*(q3 gt 0.9) + 16*(q4 gt 0.9)
+    let const.nbad = const.nbad + ((got - ex)*(got - ex) gt 0)
+    let const.i = const.i + 1
+  end
+
+  let const.fghz = 1e-9 / const.tmid
+  echo "Tclk = $&const.tmid s ($&const.fghz GHz) -> $&const.nbad / 26 wrong"
+  if const.nbad eq 0
+    let const.hi = const.tmid
+  else
+    let const.lo = const.tmid
+  end
+  destroy all
+end
+
+* ---------------- Final verification & Q11 power at +10% reliable operating point ----------------
+let const.tmin   = const.hi
+let const.flimit = 1e-9 / const.tmin
+let const.top    = 1.10 * const.tmin
+let const.fop    = 1e-9 / const.top
+let const.tstop  = 29 * const.top
+
+alterparam Tclk = $&const.top
+reset
+tran 5p $&const.tstop
+
+* Re-verify functional correctness at T_op
+let const.i = 0
+let const.nbad = 0
+while const.i < const.nv
+  let ti = (const.i + 0.4)*const.top
+  let ts = (const.i + 2)*const.top
+  meas tran xa0 find v(a0i) at=$&ti
+  meas tran xa1 find v(a1i) at=$&ti
+  meas tran xa2 find v(a2i) at=$&ti
+  meas tran xa3 find v(a3i) at=$&ti
+  meas tran xb0 find v(b0i) at=$&ti
+  meas tran xb1 find v(b1i) at=$&ti
+  meas tran xb2 find v(b2i) at=$&ti
+  meas tran xb3 find v(b3i) at=$&ti
+  meas tran xc0 find v(c0i) at=$&ti
+  meas tran q0  find v(s0q) at=$&ts
+  meas tran q1  find v(s1q) at=$&ts
+  meas tran q2  find v(s2q) at=$&ts
+  meas tran q3  find v(s3q) at=$&ts
+  meas tran q4  find v(c4q) at=$&ts
+  let ex  = (xa0 gt 0.9) + 2*(xa1 gt 0.9) + 4*(xa2 gt 0.9) + 8*(xa3 gt 0.9) + (xb0 gt 0.9) + 2*(xb1 gt 0.9) + 4*(xb2 gt 0.9) + 8*(xb3 gt 0.9) + (xc0 gt 0.9)
+  let got = (q0 gt 0.9) + 2*(q1 gt 0.9) + 4*(q2 gt 0.9) + 8*(q3 gt 0.9) + 16*(q4 gt 0.9)
+  let const.nbad = const.nbad + ((got - ex)*(got - ex) gt 0)
+  let const.i = const.i + 1
+end
+
+* Delays & Power at T_op (also feeds Q11)
+let tr1 = 18.5*const.top
+let tf0 = 20.2*const.top
+meas tran tpd_max trig v(xtop.u_s0/a) val=0.9 rise=1 td=$&tr1 targ v(xtop.u_s3/y) val=0.9 fall=1 td=$&tr1
+meas tran tco_max trig v(clk)         val=0.9 rise=1 td=$&tf0 targ v(xtop.u_s3/y) val=0.9 rise=1 td=$&tf0
+
+let tfrom = 2.5*const.top
+let tto   = 26*const.top
+meas tran iavg avg i(Vdd) from=$&tfrom to=$&tto
+let pavg = -iavg * 1.8
+let pdp  = pavg * tpd_max
+
+echo "================ Q10 & Q11 Summary ================"
+echo "Post-layout Tclk_min = $&const.tmin s  (f_limit = $&const.flimit GHz)"
+echo "Reliable T_op (+10%) = $&const.top s  (f_op    = $&const.fop GHz)"
+echo "Functional check at T_op: $&const.nbad / 26 wrong"
+echo "At T_op: tpd_max = $&tpd_max s   tco_max = $&tco_max s"
+echo "At T_op: Pavg = $&pavg W   PDP = Pavg*tpd_max = $&pdp J"
+
+* ---------------- Plot at reliable operating point ----------------
+let clkp = v(clk)
+let c0p  = v("xtop.u_s0/a") + 2
+let s3p  = v(s3q) + 4
+let s2p  = v(s2q) + 6
+let s1p  = v(s1q) + 8
+let s0p  = v(s0q) + 10
+let c4p  = v(c4q) + 12
+set curplottitle="Aditya-2025112003-Q10a"
+plot clkp c0p s3p s2p s1p s0p c4p
+hardcopy fig_q10_fmax.eps clkp c0p s3p s2p s1p s0p c4p
+.endc
+.end

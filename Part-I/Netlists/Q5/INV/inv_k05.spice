@@ -1,0 +1,17 @@
+* SPICE3 file created from inv_k05.ext - technology: scmos
+
+.option scale=90n
+
+M1000 OUT IN VDD VDD pfet w=10 l=2
++  ad=50p pd=30u as=50p ps=30u
+M1001 OUT IN GND Gnd nfet w=5 l=2
++  ad=25p pd=20u as=25p ps=20u
+C0 OUT VDD 0.06006f
+C1 OUT GND 0.04234f
+C2 IN VDD 0.02056f
+C3 IN OUT 0.03888f
+C4 IN GND 0.0021f
+C5 GND 0 0.32699f **FLOATING
+C6 OUT 0 0.1569f **FLOATING
+C7 IN 0 0.33007f **FLOATING
+C8 VDD 0 1.04838f **FLOATING

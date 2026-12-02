@@ -1,0 +1,82 @@
+Q5b: NAND2 k=1, schematic vs post-layout extraction (Aditya-2025112003-Q5b)
+
+.include TSMC_180nm.txt
+.include nand2_k1_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.global gnd vdd
+
+* schematic transistors and cell, same form as in Q3
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt nand2 a b y k=1
+Xp1 y a vdd pm w={2*Wu*k}
+Xp2 y b vdd pm w={2*Wu*k}
+Xn1 y a x nm w={2*Wu*k}
+Xn2 x b gnd nm w={2*Wu*k}
+.ends
+* load: the 20L/10L inverter used in Q3
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+
+* input vectors (a,b), 2 ns each: 00 01 11 10 11 01 00; only one input changes per step
+Vdd vdd gnd 'SUPPLY'
+Va a gnd pulse(0 'SUPPLY' 4n 50p 50p 6n 14n)
+Vb b gnd pulse(0 'SUPPLY' 2n 50p 50p 4n 6n)
+Xs a b ys nand2 k=1
+Xe a b ye vdd gnd nand2_k1
+XLs ys load
+XLe ye load
+* ideal reference output
+Bda da gnd V = v(a)>0.9
+Bdb db gnd V = v(b)>0.9
+Be  e gnd V = SUPPLY*(1-v(da)*v(db))
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 14n
+* functional check: compare both outputs with the reference at the end of each 2 ns vector
+let bad = 0
+let n = 0
+while n < 7
+  let tt = (2*n+1.8)*1e-9
+  meas tran vs find v(ys) at=$&tt
+  meas tran ve find v(ye) at=$&tt
+  meas tran vr find v(e) at=$&tt
+  let bad = bad + (abs(vs-vr) gt 0.1) + (abs(ve-vr) gt 0.1)
+  let n = n + 1
+end
+* delays (50 %): y falls when a or b rises with the other input high; y rises when a or b falls with the other input high
+meas tran thla_s trig v(a) val=0.9 rise=1 targ v(ys) val=0.9 fall=1
+meas tran thla_e trig v(a) val=0.9 rise=1 targ v(ye) val=0.9 fall=1
+meas tran thlb_s trig v(b) val=0.9 rise=2 targ v(ys) val=0.9 fall=2
+meas tran thlb_e trig v(b) val=0.9 rise=2 targ v(ye) val=0.9 fall=2
+meas tran tlhb_s trig v(b) val=0.9 fall=1 targ v(ys) val=0.9 rise=1
+meas tran tlhb_e trig v(b) val=0.9 fall=1 targ v(ye) val=0.9 rise=1
+meas tran tlha_s trig v(a) val=0.9 fall=1 targ v(ys) val=0.9 rise=2
+meas tran tlha_e trig v(a) val=0.9 fall=1 targ v(ye) val=0.9 rise=2
+echo "---- NAND2 k=1: schematic vs extracted (ps) ----"
+echo "tpHL (a rises, b=1)  sch $&thla_s  ext $&thla_e"
+echo "tpHL (b rises, a=1)  sch $&thlb_s  ext $&thlb_e"
+echo "tpLH (b falls, a=1)  sch $&tlhb_s  ext $&tlhb_e"
+echo "tpLH (a falls, b=1)  sch $&tlha_s  ext $&tlha_e"
+echo "wrong outputs (0 expected): $&bad"
+let in_a = v(a)+6
+let in_b = v(b)+4
+let o_sch = v(ys)+2
+let o_ext = v(ye)
+set curplottitle="Aditya-2025112003-Q5b"
+plot in_a in_b o_sch o_ext
+hardcopy q5b_nand2.eps in_a in_b o_sch o_ext
+.endc
+.end

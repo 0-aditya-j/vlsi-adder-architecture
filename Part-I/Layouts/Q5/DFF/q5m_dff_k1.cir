@@ -1,0 +1,92 @@
+Q5m: TSPC DFF kq=1, schematic vs post-layout extraction (Aditya-2025112003-Q5m)
+
+.include TSMC_180nm.txt
+.include dff_k1_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.param Tclk=2n
+.param Tr=50p
+.global gnd vdd
+
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt inv in out k=1
+Xp out in vdd pm w={2*Wu*k}
+Xn out in gnd nm w={Wu*k}
+.ends
+.subckt dff d clk q kq=1
+Xm3 n1 d vdd pm w={2*Wu}
+Xm2 x clk n1 pm w={2*Wu}
+Xm1 x d gnd nm w={Wu}
+Xm6 y clk vdd pm w={2*Wu}
+Xm5 y x n2 nm w={2*Wu}
+Xm4 n2 clk gnd nm w={2*Wu}
+Xm9 qb y vdd pm w={2*Wu}
+Xm8 qb clk n3 nm w={2*Wu}
+Xm7 n3 y gnd nm w={2*Wu}
+Xq qb q inv k={kq}
+.ends
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+
+Vdd vdd gnd 'SUPPLY'
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+Vd d gnd pwl(0 0 0.400n 0 0.450n 'SUPPLY' 1.400n 'SUPPLY' 1.450n 0 2.400n 0 2.450n 0 3.400n 0 3.450n 'SUPPLY' 4.400n 'SUPPLY' 4.450n 0 5.400n 0 5.450n 'SUPPLY' 6.400n 'SUPPLY' 6.450n 'SUPPLY' 7.400n 'SUPPLY' 7.450n 0 8.400n 0 8.450n 'SUPPLY' 9.400n 'SUPPLY' 9.450n 0 10.400n 0 10.450n 0 11.400n 0 11.450n 'SUPPLY' 12.400n 'SUPPLY' 12.450n 'SUPPLY' 13.400n 'SUPPLY' 13.450n 0 14.400n 0 14.450n 0 15.400n 0 15.450n 'SUPPLY')
+Xs d clk qs dff kq=1
+Xe d clk qe vdd gnd dff_k1
+XLs qs load
+XLe qe load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 18n
+* functional check: after edge n (2n+1.9 ns) and before edge n+1 (2n+2.8 ns) Q must equal d_n
+let bad = 0
+let n = 0
+while n < 8
+  let dn = floor(89/2^n) - 2*floor(89/2^(n+1))
+  let ta = (2*n+1.9)*1e-9
+  let tb = (2*n+2.8)*1e-9
+  meas tran sa find v(qs) at=$&ta
+  meas tran sb find v(qs) at=$&tb
+  meas tran ea find v(qe) at=$&ta
+  meas tran eb find v(qe) at=$&tb
+  let bad = bad + (abs(sa-1.8*dn) gt 0.1) + (abs(sb-1.8*dn) gt 0.1) + (abs(ea-1.8*dn) gt 0.1) + (abs(eb-1.8*dn) gt 0.1)
+  let n = n + 1
+end
+meas tran tco1_s trig v(clk) val=0.9 rise=2 targ v(qs) val=0.9 fall=1 td=3n
+meas tran tco1_e trig v(clk) val=0.9 rise=2 targ v(qe) val=0.9 fall=1 td=3n
+meas tran tco3_s trig v(clk) val=0.9 rise=4 targ v(qs) val=0.9 rise=1 td=7n
+meas tran tco3_e trig v(clk) val=0.9 rise=4 targ v(qe) val=0.9 rise=1 td=7n
+meas tran tco5_s trig v(clk) val=0.9 rise=6 targ v(qs) val=0.9 fall=1 td=11n
+meas tran tco5_e trig v(clk) val=0.9 rise=6 targ v(qe) val=0.9 fall=1 td=11n
+meas tran tco6_s trig v(clk) val=0.9 rise=7 targ v(qs) val=0.9 rise=1 td=13n
+meas tran tco6_e trig v(clk) val=0.9 rise=7 targ v(qe) val=0.9 rise=1 td=13n
+meas tran tco7_s trig v(clk) val=0.9 rise=8 targ v(qs) val=0.9 fall=1 td=15n
+meas tran tco7_e trig v(clk) val=0.9 rise=8 targ v(qe) val=0.9 fall=1 td=15n
+echo "---- DFF kq=1: clock-to-Q, schematic vs extracted (s) ----"
+echo "edge 1: Q falls (D=0)        sch $&tco1_s  ext $&tco1_e"
+echo "edge 3: Q rises (D=1)        sch $&tco3_s  ext $&tco3_e"
+echo "edge 5: Q falls (D=0)        sch $&tco5_s  ext $&tco5_e"
+echo "edge 6: Q rises (D=1)        sch $&tco6_s  ext $&tco6_e"
+echo "edge 7: Q falls (D=0)        sch $&tco7_s  ext $&tco7_e"
+echo "wrong outputs (0 expected, 4 checks per edge): $&bad"
+let dclk = v(clk)+6
+let dd = v(d)+4
+let o_sch = v(qs)+2
+let o_ext = v(qe)
+set curplottitle="Aditya-2025112003-Q5m"
+plot dclk dd o_sch o_ext
+hardcopy q5m_dff_k1.eps dclk dd o_sch o_ext
+.endc
+.end

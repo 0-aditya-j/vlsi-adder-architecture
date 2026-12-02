@@ -1,0 +1,262 @@
+Block-level verification of every cell and the TSPC D flip-flop (Aditya-2025112003-Q3)
+
+.include TSMC_180nm.txt
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.param Tclk=2n
+.param Tr=50p
+.global gnd vdd
+
+* ---------------- one transistor (drain gate source, width w); source/drain area and perimeter from the width ----------------
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+
+* ---------------- cells (k scales every width of the cell) ----------------
+.subckt inv in out k=1
+Xp out in vdd pm w={2*Wu*k}
+Xn out in gnd nm w={Wu*k}
+.ends
+.subckt nand2 a b y k=1
+Xp1 y a vdd pm w={2*Wu*k}
+Xp2 y b vdd pm w={2*Wu*k}
+Xn1 y a x nm w={2*Wu*k}
+Xn2 x b gnd nm w={2*Wu*k}
+.ends
+.subckt nor2 a b y k=1
+Xp1 u a vdd pm w={4*Wu*k}
+Xp2 y b u pm w={4*Wu*k}
+Xn1 y a gnd nm w={Wu*k}
+Xn2 y b gnd nm w={Wu*k}
+.ends
+.subckt aoi21 a1 b1 b2 y k=1
+Xpa u a1 vdd pm w={4*Wu*k}
+Xpb1 y b1 u pm w={4*Wu*k}
+Xpb2 y b2 u pm w={4*Wu*k}
+Xna y a1 gnd nm w={Wu*k}
+Xnb1 y b1 xb nm w={2*Wu*k}
+Xnb2 xb b2 gnd nm w={2*Wu*k}
+.ends
+.subckt oai21 a b c y k=1
+Xpa u a vdd pm w={4*Wu*k}
+Xpb y b u pm w={4*Wu*k}
+Xpc y c vdd pm w={2*Wu*k}
+Xna x a gnd nm w={2*Wu*k}
+Xnb x b gnd nm w={2*Wu*k}
+Xnc y c x nm w={2*Wu*k}
+.ends
+.subckt maj_n a b c y k=1
+Xna1 y a n1 nm w={2*Wu*k}
+Xnb1 n1 b gnd nm w={2*Wu*k}
+Xnc y c n2 nm w={2*Wu*k}
+Xna2 n2 a gnd nm w={2*Wu*k}
+Xnb2 n2 b gnd nm w={2*Wu*k}
+Xpa1 q1 a vdd pm w={4*Wu*k}
+Xpb1 y b q1 pm w={4*Wu*k}
+Xpa2 q2 a vdd pm w={4*Wu*k}
+Xpb2 q2 b vdd pm w={4*Wu*k}
+Xpc y c q2 pm w={4*Wu*k}
+.ends
+.subckt xor_tg a b y k=1
+Xia a na inv
+Xib b nb inv
+Xn1 z b a nm w={Wu*k}
+Xp1 z nb a pm w={2*Wu*k}
+Xn2 z nb na nm w={Wu*k}
+Xp2 z b na pm w={2*Wu*k}
+Xo z y inv k={k}
+.ends
+.subckt xnor_tg a b y k=1
+Xia a na inv
+Xib b nb inv
+Xn1 z b na nm w={Wu*k}
+Xp1 z nb na pm w={2*Wu*k}
+Xn2 z nb a nm w={Wu*k}
+Xp2 z b a pm w={2*Wu*k}
+Xo z y inv k={k}
+.ends
+.subckt dff d clk q kq=1
+Xm3 n1 d vdd pm w={2*Wu}
+Xm2 x clk n1 pm w={2*Wu}
+Xm1 x d gnd nm w={Wu}
+Xm6 y clk vdd pm w={2*Wu}
+Xm5 y x n2 nm w={2*Wu}
+Xm4 n2 clk gnd nm w={2*Wu}
+Xm9 qb y vdd pm w={2*Wu}
+Xm8 qb clk n3 nm w={2*Wu}
+Xm7 n3 y gnd nm w={2*Wu}
+Xq qb q inv k={kq}
+.ends
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+
+* ---------------- stimulus: vector n = (a,b,c) = (n[2],n[1],n[0]), 2 ns per vector ----------------
+Vdd vdd gnd 'SUPPLY'
+Va a gnd pulse(0 'SUPPLY' 8.0n 50p 50p 8.0n 16.0n)
+Vb b gnd pulse(0 'SUPPLY' 4.0n 50p 50p 4.0n 8.0n)
+Vc c gnd pulse(0 'SUPPLY' 2.0n 50p 50p 2.0n 4.0n)
+
+* ---------------- blocks under test, each driving the 20L/10L inverter load ----------------
+Xinv1   a y_inv1 inv k=1
+Xinv05  a y_inv05 inv k=0.5
+Xnand1  a b y_nand1 nand2 k=1
+Xnand15 a b y_nand15 nand2 k=1.5
+Xnor1   a b y_nor1 nor2 k=1
+Xoai1   a b c y_oai1 oai21 k=1
+Xoai15  a b c y_oai15 oai21 k=1.5
+Xaoi05  a b c y_aoi05 aoi21 k=0.5
+Xmaj15  a b c y_maj15 maj_n k=1.5
+Xxor1   a b y_xor1 xor_tg k=1
+Xxor05  a b y_xor05 xor_tg k=0.5
+Xxnor1  a b y_xnor1 xnor_tg k=1
+Xxnor05 a b y_xnor05 xnor_tg k=0.5
+* negative control: a plain XOR that is deliberately compared with the XNOR function; the checker must flag it
+Xneg    a b y_neg xor_tg k=1
+XL1 y_inv1 load
+XL2 y_inv05 load
+XL3 y_nand1 load
+XL4 y_nand15 load
+XL5 y_nor1 load
+XL6 y_oai1 load
+XL7 y_oai15 load
+XL8 y_aoi05 load
+XL9 y_maj15 load
+XL10 y_xor1 load
+XL11 y_xor05 load
+XL12 y_xnor1 load
+XL13 y_xnor05 load
+XL14 y_neg load
+
+* ---------------- ideal reference outputs e_<name> (0 or SUPPLY), computed from the logic value of a, b, c ----------------
+Bda da gnd V = v(a)>0.9
+Bdb db gnd V = v(b)>0.9
+Bdc dc gnd V = v(c)>0.9
+Be1  e_inv1    gnd V = SUPPLY*(1-v(da))
+Be2  e_inv05   gnd V = SUPPLY*(1-v(da))
+Be3  e_nand1   gnd V = SUPPLY*(1-v(da)*v(db))
+Be4  e_nand15  gnd V = SUPPLY*(1-v(da)*v(db))
+Be5  e_nor1    gnd V = SUPPLY*(1-v(da))*(1-v(db))
+Be6  e_oai1    gnd V = SUPPLY*(1-(v(da)+v(db)-v(da)*v(db))*v(dc))
+Be7  e_oai15   gnd V = SUPPLY*(1-(v(da)+v(db)-v(da)*v(db))*v(dc))
+Be8  e_aoi05   gnd V = SUPPLY*(1-v(da))*(1-v(db)*v(dc))
+Be9  e_maj15   gnd V = SUPPLY*(1-(v(da)*v(db)+v(db)*v(dc)+v(dc)*v(da)-2*v(da)*v(db)*v(dc)))
+Be10 e_xor1    gnd V = SUPPLY*(v(da)+v(db)-2*v(da)*v(db))
+Be11 e_xor05   gnd V = SUPPLY*(v(da)+v(db)-2*v(da)*v(db))
+Be12 e_xnor1   gnd V = SUPPLY*(1-v(da)-v(db)+2*v(da)*v(db))
+Be13 e_xnor05  gnd V = SUPPLY*(1-v(da)-v(db)+2*v(da)*v(db))
+Be14 e_neg     gnd V = SUPPLY*(1-v(da)-v(db)+2*v(da)*v(db))
+
+* ---------------- D flip-flop: D = d_n is applied at (n+0.2)Tclk and flipped to its complement at (n+0.7)Tclk (after the edge) ----------------
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+Vd d gnd pwl(0 0 0.400n 0.0 0.450n 1.8 1.400n 1.8 1.450n 0.0 2.400n 0.0 2.450n 0.0 3.400n 0.0 3.450n 1.8 4.400n 1.8 4.450n 0.0 5.400n 0.0 5.450n 1.8 6.400n 1.8 6.450n 1.8 7.400n 1.8 7.450n 0.0 8.400n 0.0 8.450n 1.8 9.400n 1.8 9.450n 0.0 10.400n 0.0 10.450n 0.0 11.400n 0.0 11.450n 1.8 12.400n 1.8 12.450n 1.8 13.400n 1.8 13.450n 0.0 14.400n 0.0 14.450n 0.0 15.400n 0.0 15.450n 1.8)
+Xdff d clk q dff kq=1
+XLq q load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 18n
+
+* ---------------- plots (inputs on top, the outputs of the k variants below, each shifted by 2 V) ----------------
+let in_a = v(a)+4
+let o_inv1 = v(y_inv1)
+let o_inv05 = v(y_inv05)+2
+set curplottitle="Aditya-2025112003-Q3a"
+plot in_a o_inv1 o_inv05
+hardcopy q3a_inv.eps in_a o_inv1 o_inv05
+let in_b = v(b)+6
+let o_nand1 = v(y_nand1)
+let o_nand15 = v(y_nand15)+2
+set curplottitle="Aditya-2025112003-Q3b"
+plot in_a in_b o_nand1 o_nand15
+hardcopy q3b_nand2.eps in_a in_b o_nand1 o_nand15
+let in_a = v(a)+2
+let in_b = v(b)+4
+let o_nor1 = v(y_nor1)
+set curplottitle="Aditya-2025112003-Q3c"
+plot in_a in_b o_nor1
+hardcopy q3c_nor2.eps in_a in_b o_nor1
+let in_a = v(a)+4
+let in_b = v(b)+6
+let in_c = v(c)+8
+let o_oai1 = v(y_oai1)
+let o_oai15 = v(y_oai15)+2
+set curplottitle="Aditya-2025112003-Q3d"
+plot in_a in_b in_c o_oai1 o_oai15
+hardcopy q3d_oai21.eps in_a in_b in_c o_oai1 o_oai15
+let in_a = v(a)+2
+let in_b = v(b)+4
+let in_c = v(c)+6
+let o_aoi05 = v(y_aoi05)
+set curplottitle="Aditya-2025112003-Q3e"
+plot in_a in_b in_c o_aoi05
+hardcopy q3e_aoi21.eps in_a in_b in_c o_aoi05
+let o_maj15 = v(y_maj15)
+set curplottitle="Aditya-2025112003-Q3f"
+plot in_a in_b in_c o_maj15
+hardcopy q3f_maj.eps in_a in_b in_c o_maj15
+let in_a = v(a)+4
+let in_b = v(b)+6
+let o_xor1 = v(y_xor1)
+let o_xor05 = v(y_xor05)+2
+set curplottitle="Aditya-2025112003-Q3g"
+plot in_a in_b o_xor1 o_xor05
+hardcopy q3g_xor.eps in_a in_b o_xor1 o_xor05
+let o_xnor1 = v(y_xnor1)
+let o_xnor05 = v(y_xnor05)+2
+set curplottitle="Aditya-2025112003-Q3h"
+plot in_a in_b o_xnor1 o_xnor05
+hardcopy q3h_xnor.eps in_a in_b o_xnor1 o_xnor05
+let dclk = v(clk)+4
+let dd = v(d)+2
+let dq = v(q)
+set curplottitle="Aditya-2025112003-Q3i"
+plot dclk dd dq
+hardcopy q3i_dff.eps dclk dd dq
+
+* ---------------- functional checks: just before the end of each vector the output must equal the reference to within 0.1 V ----------------
+let total = 0
+let ni = 0
+foreach nm inv1 inv05 nand1 nand15 nor1 oai1 oai15 aoi05 maj15 xor1 xor05 xnor1 xnor05 neg
+  let bad = 0
+  let n = 0
+  while n < 8
+    let tt = (2*n+1.8)*1e-9
+    meas tran vy find v(y_$nm) at=$&tt
+    meas tran ve find v(e_$nm) at=$&tt
+    let bad = bad + (abs(vy-ve) gt 0.1)
+    let n = n + 1
+  end
+  echo "$nm : $&bad wrong out of 8 input combinations"
+  let ni = ni + 1
+  if ni lt 14
+    let total = total + bad
+  end
+end
+echo "(neg is the negative control: 8 wrong is the expected result)"
+
+* flip-flop: after edge n (2n+1.9 ns) and again just before edge n+1 (2n+2.8 ns), Q must equal d_n = 1,0,0,1,1,0,1,0 (binary 01011001 = 89)
+let bad = 0
+let n = 0
+while n < 8
+  let dn = floor(89/2^n) - 2*floor(89/2^(n+1))
+  let ta = (2*n+1.9)*1e-9
+  let tb = (2*n+2.8)*1e-9
+  meas tran qa find v(q) at=$&ta
+  meas tran qb find v(q) at=$&tb
+  let bad = bad + (abs(qa-1.8*dn) gt 0.1) + (abs(qb-1.8*dn) gt 0.1)
+  let n = n + 1
+end
+echo "dff : $&bad wrong out of 16 checks"
+let total = total + bad
+echo "TOTAL failures (negative control excluded): $&total"
+.endc
+.end

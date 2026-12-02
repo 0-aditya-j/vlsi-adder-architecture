@@ -1,0 +1,101 @@
+Q5g: XNOR k=1, schematic vs post-layout extraction (Aditya-2025112003-Q5g)
+
+.include TSMC_180nm.txt
+.include xnor_k1_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.global gnd vdd
+
+* schematic transistors and cell, same form as in Q3
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt inv in out k=1
+Xp out in vdd pm w={2*Wu*k}
+Xn out in gnd nm w={Wu*k}
+.ends
+.subckt xnor_tg a b y k=1
+Xia a na inv
+Xib b nb inv
+Xn1 z b na nm w={Wu*k}
+Xp1 z nb na pm w={2*Wu*k}
+Xn2 z nb a nm w={Wu*k}
+Xp2 z b a pm w={2*Wu*k}
+Xo z y inv k={k}
+.ends
+* load: the 20L/10L inverter used in Q3
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+
+* input vectors (a b), 2 ns each: 00 10 11 01 00 01 11 10 00; only one input changes per step
+Vdd vdd gnd 'SUPPLY'
+Va a gnd pwl(0 0 2n 0 2.05n 'SUPPLY' 6n 'SUPPLY' 6.05n 0 12n 0 12.05n 'SUPPLY' 16n 'SUPPLY' 16.05n 0)
+Vb b gnd pwl(0 0 4n 0 4.05n 'SUPPLY' 8n 'SUPPLY' 8.05n 0 10n 0 10.05n 'SUPPLY' 14n 'SUPPLY' 14.05n 0)
+Xs a b ys xnor_tg k=1
+Xe a b ye vdd gnd xnor_k1
+XLs ys load
+XLe ye load
+* ideal reference output
+Bd1 d1 gnd V = v(a)>0.9
+Bd2 d2 gnd V = v(b)>0.9
+Be  e gnd V = SUPPLY*(1-(v(d1)+v(d2)-2*v(d1)*v(d2)))
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 18n
+* functional check: compare both outputs with the reference at the end of each 2 ns vector
+let bad = 0
+let n = 0
+while n < 9
+  let tt = (2*n+1.8)*1e-9
+  meas tran vs find v(ys) at=$&tt
+  meas tran ve find v(ye) at=$&tt
+  meas tran vr find v(e) at=$&tt
+  let bad = bad + (abs(vs-vr) gt 0.1) + (abs(ve-vr) gt 0.1)
+  let n = n + 1
+end
+* delays (50 %), every arc (y toggles on every input change)
+meas tran thl_au_1_s trig v(a) val=0.9 rise=1 targ v(ys) val=0.9 fall=1
+meas tran thl_au_1_e trig v(a) val=0.9 rise=1 targ v(ye) val=0.9 fall=1
+meas tran tlh_bu_2_s trig v(b) val=0.9 rise=1 targ v(ys) val=0.9 rise=1
+meas tran tlh_bu_2_e trig v(b) val=0.9 rise=1 targ v(ye) val=0.9 rise=1
+meas tran thl_ad_3_s trig v(a) val=0.9 fall=1 targ v(ys) val=0.9 fall=2
+meas tran thl_ad_3_e trig v(a) val=0.9 fall=1 targ v(ye) val=0.9 fall=2
+meas tran tlh_bd_4_s trig v(b) val=0.9 fall=1 targ v(ys) val=0.9 rise=2
+meas tran tlh_bd_4_e trig v(b) val=0.9 fall=1 targ v(ye) val=0.9 rise=2
+meas tran thl_bu_5_s trig v(b) val=0.9 rise=2 targ v(ys) val=0.9 fall=3
+meas tran thl_bu_5_e trig v(b) val=0.9 rise=2 targ v(ye) val=0.9 fall=3
+meas tran tlh_au_6_s trig v(a) val=0.9 rise=2 targ v(ys) val=0.9 rise=3
+meas tran tlh_au_6_e trig v(a) val=0.9 rise=2 targ v(ye) val=0.9 rise=3
+meas tran thl_bd_7_s trig v(b) val=0.9 fall=2 targ v(ys) val=0.9 fall=4
+meas tran thl_bd_7_e trig v(b) val=0.9 fall=2 targ v(ye) val=0.9 fall=4
+meas tran tlh_ad_8_s trig v(a) val=0.9 fall=2 targ v(ys) val=0.9 rise=4
+meas tran tlh_ad_8_e trig v(a) val=0.9 fall=2 targ v(ye) val=0.9 rise=4
+echo "---- XNOR k=1: schematic vs extracted (s) ----"
+echo "tpHL (a rises, b=0)    sch $&thl_au_1_s  ext $&thl_au_1_e"
+echo "tpLH (b rises, a=1)    sch $&tlh_bu_2_s  ext $&tlh_bu_2_e"
+echo "tpHL (a falls, b=1)    sch $&thl_ad_3_s  ext $&thl_ad_3_e"
+echo "tpLH (b falls, a=0)    sch $&tlh_bd_4_s  ext $&tlh_bd_4_e"
+echo "tpHL (b rises, a=0)    sch $&thl_bu_5_s  ext $&thl_bu_5_e"
+echo "tpLH (a rises, b=1)    sch $&tlh_au_6_s  ext $&tlh_au_6_e"
+echo "tpHL (b falls, a=1)    sch $&thl_bd_7_s  ext $&thl_bd_7_e"
+echo "tpLH (a falls, b=0)    sch $&tlh_ad_8_s  ext $&tlh_ad_8_e"
+echo "wrong outputs (0 expected): $&bad"
+let in_a = v(a)+6
+let in_b = v(b)+4
+let o_sch = v(ys)+2
+let o_ext = v(ye)
+set curplottitle="Aditya-2025112003-Q5g"
+plot in_a in_b o_sch o_ext
+hardcopy q5g_xnor.eps in_a in_b o_sch o_ext
+.endc
+.end

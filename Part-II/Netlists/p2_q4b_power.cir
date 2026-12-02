@@ -1,0 +1,213 @@
+Part-II Q4b & Q4c: 10-cycle post-layout power & EDP at f_max (Aditya-2025112003-P2d)
+
+.include TSMC_180nm.txt
+.include elm8_baseline_ext.sub
+.include elm8_simd_ext.sub
+
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Tclk=1.30n
+.param Tr=50p
+
+.global gnd
+
+* Load inverter with explicit supply pin so power is attributed to each DUT's Vdd
+.subckt loadp a vdd_loc
+Mp o a vdd_loc vdd_loc CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd     gnd     CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+* ============================ separate 1.8V supplies ============================
+Vdd_b  vdd_b  gnd 'SUPPLY'
+Vdd_s0 vdd_s0 gnd 'SUPPLY'
+Vdd_s1 vdd_s1 gnd 'SUPPLY'
+
+Vclk   clk    gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+Vmode0 mode0  gnd 0
+Vmode1 mode1  gnd 'SUPPLY'
+
+* ============================ identical 10-cycle switching activity ============================
+* Cycles 0-1: init zeros. Cycles 2-11 (10 active cycles): mixed random + worst-case carry vectors
+* (a[7:0], b[7:0], c0 toggle across every bit, including repeated inter-block carries)
+Va0 a0i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+Va1 a1i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {3*Tclk})
+Va2 a2i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {4*Tclk})
+Va3 a3i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {3*Tclk})
+Va4 a4i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+Va5 a5i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {4*Tclk})
+Va6 a6i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {3*Tclk})
+Va7 a7i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+
+Vb0 b0i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+Vb1 b1i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {3*Tclk})
+Vb2 b2i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {4*Tclk})
+Vb3 b3i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+Vb4 b4i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {3*Tclk})
+Vb5 b5i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+Vb6 b6i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {4*Tclk})
+Vb7 b7i gnd pulse(0 'SUPPLY' {1.2*Tclk} {Tr} {Tr} {2*Tclk-Tr} {3*Tclk})
+
+Vc0 c0i gnd pulse(0 'SUPPLY' {2.2*Tclk} {Tr} {Tr} {1*Tclk-Tr} {2*Tclk})
+
+* ============================ 1. Baseline Direct 8-bit CLA ============================
+Xbase a0i a1i a2i a3i a4i a5i a6i a7i  b0i b1i b2i b3i b4i b5i b6i b7i  c0i clk
++     bs0 bs1 bs2 bs3 bs4 bs5 bs6 bs7 bc4 bc8  vdd_b gnd  elm8_baseline
+XLb0 bs0 vdd_b loadp
+XLb1 bs1 vdd_b loadp
+XLb2 bs2 vdd_b loadp
+XLb3 bs3 vdd_b loadp
+XLb4 bs4 vdd_b loadp
+XLb5 bs5 vdd_b loadp
+XLb6 bs6 vdd_b loadp
+XLb7 bs7 vdd_b loadp
+XLb8 bc4 vdd_b loadp
+XLb9 bc8 vdd_b loadp
+
+* ============================ 2. SIMD 8-bit CLA (SIMD_MODE = 0) ============================
+Xsimd0 a0i a1i a2i a3i a4i a5i a6i a7i  b0i b1i b2i b3i b4i b5i b6i b7i  c0i clk mode0
++      s0_0 s0_1 s0_2 s0_3 s0_4 s0_5 s0_6 s0_7 c4_s0 c8_s0  vdd_s0 gnd  elm8_simd
+XLs00 s0_0  vdd_s0 loadp
+XLs01 s0_1  vdd_s0 loadp
+XLs02 s0_2  vdd_s0 loadp
+XLs03 s0_3  vdd_s0 loadp
+XLs04 s0_4  vdd_s0 loadp
+XLs05 s0_5  vdd_s0 loadp
+XLs06 s0_6  vdd_s0 loadp
+XLs07 s0_7  vdd_s0 loadp
+XLs08 c4_s0 vdd_s0 loadp
+XLs09 c8_s0 vdd_s0 loadp
+
+* ============================ 3. SIMD 8-bit CLA (SIMD_MODE = 1) ============================
+Xsimd1 a0i a1i a2i a3i a4i a5i a6i a7i  b0i b1i b2i b3i b4i b5i b6i b7i  c0i clk mode1
++      s1_0 s1_1 s1_2 s1_3 s1_4 s1_5 s1_6 s1_7 c4_s1 c8_s1  vdd_s1 gnd  elm8_simd
+XLs10 s1_0  vdd_s1 loadp
+XLs11 s1_1  vdd_s1 loadp
+XLs12 s1_2  vdd_s1 loadp
+XLs13 s1_3  vdd_s1 loadp
+XLs14 s1_4  vdd_s1 loadp
+XLs15 s1_5  vdd_s1 loadp
+XLs16 s1_6  vdd_s1 loadp
+XLs17 s1_7  vdd_s1 loadp
+XLs18 c4_s1 vdd_s1 loadp
+XLs19 c8_s1 vdd_s1 loadp
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+let tclk = 1.30e-9
+tran 5p 19n
+
+* ---------------- Functional check across the 10 active cycles (i = 2..11) ----------------
+let i = 2
+let bad_b = 0
+let bad_s0 = 0
+let bad_s1 = 0
+while i < 12
+  let ti = (i + 0.4) * $&tclk
+  let ts = (i + 2.0) * $&tclk
+  meas tran xa0 find v(a0i) at=$&ti
+  meas tran xa1 find v(a1i) at=$&ti
+  meas tran xa2 find v(a2i) at=$&ti
+  meas tran xa3 find v(a3i) at=$&ti
+  meas tran xa4 find v(a4i) at=$&ti
+  meas tran xa5 find v(a5i) at=$&ti
+  meas tran xa6 find v(a6i) at=$&ti
+  meas tran xa7 find v(a7i) at=$&ti
+  meas tran xb0 find v(b0i) at=$&ti
+  meas tran xb1 find v(b1i) at=$&ti
+  meas tran xb2 find v(b2i) at=$&ti
+  meas tran xb3 find v(b3i) at=$&ti
+  meas tran xb4 find v(b4i) at=$&ti
+  meas tran xb5 find v(b5i) at=$&ti
+  meas tran xb6 find v(b6i) at=$&ti
+  meas tran xb7 find v(b7i) at=$&ti
+  meas tran xc0 find v(c0i) at=$&ti
+
+  let alo = (xa0 gt 0.9) + 2*(xa1 gt 0.9) + 4*(xa2 gt 0.9) + 8*(xa3 gt 0.9)
+  let ahi = (xa4 gt 0.9) + 2*(xa5 gt 0.9) + 4*(xa6 gt 0.9) + 8*(xa7 gt 0.9)
+  let blo = (xb0 gt 0.9) + 2*(xb1 gt 0.9) + 4*(xb2 gt 0.9) + 8*(xb3 gt 0.9)
+  let bhi = (xb4 gt 0.9) + 2*(xb5 gt 0.9) + 4*(xb6 gt 0.9) + 8*(xb7 gt 0.9)
+  let cin = (xc0 gt 0.9)
+  let ex8  = (alo + 16*ahi) + (blo + 16*bhi) + cin
+  let ex_lo = alo + blo + cin
+  let ex_hi = ahi + bhi
+
+  * Baseline
+  meas tran b0 find v(bs0) at=$&ts
+  meas tran b1 find v(bs1) at=$&ts
+  meas tran b2 find v(bs2) at=$&ts
+  meas tran b3 find v(bs3) at=$&ts
+  meas tran b4 find v(bs4) at=$&ts
+  meas tran b5 find v(bs5) at=$&ts
+  meas tran b6 find v(bs6) at=$&ts
+  meas tran b7 find v(bs7) at=$&ts
+  meas tran b8 find v(bc8) at=$&ts
+  let got_b = (b0 gt 0.9)+2*(b1 gt 0.9)+4*(b2 gt 0.9)+8*(b3 gt 0.9)+16*(b4 gt 0.9)+32*(b5 gt 0.9)+64*(b6 gt 0.9)+128*(b7 gt 0.9)+256*(b8 gt 0.9)
+  let bad_b = bad_b + ((got_b - ex8)*(got_b - ex8) gt 0)
+
+  * SIMD mode 0
+  meas tran m0_0 find v(s0_0)  at=$&ts
+  meas tran m0_1 find v(s0_1)  at=$&ts
+  meas tran m0_2 find v(s0_2)  at=$&ts
+  meas tran m0_3 find v(s0_3)  at=$&ts
+  meas tran m0_4 find v(s0_4)  at=$&ts
+  meas tran m0_5 find v(s0_5)  at=$&ts
+  meas tran m0_6 find v(s0_6)  at=$&ts
+  meas tran m0_7 find v(s0_7)  at=$&ts
+  meas tran m0_8 find v(c8_s0) at=$&ts
+  let got_s0 = (m0_0 gt 0.9)+2*(m0_1 gt 0.9)+4*(m0_2 gt 0.9)+8*(m0_3 gt 0.9)+16*(m0_4 gt 0.9)+32*(m0_5 gt 0.9)+64*(m0_6 gt 0.9)+128*(m0_7 gt 0.9)+256*(m0_8 gt 0.9)
+  let bad_s0 = bad_s0 + ((got_s0 - ex8)*(got_s0 - ex8) gt 0)
+
+  * SIMD mode 1 (independent lower 4-bit + upper 4-bit)
+  meas tran m1_0  find v(s1_0)  at=$&ts
+  meas tran m1_1  find v(s1_1)  at=$&ts
+  meas tran m1_2  find v(s1_2)  at=$&ts
+  meas tran m1_3  find v(s1_3)  at=$&ts
+  meas tran m1_c4 find v(c4_s1) at=$&ts
+  meas tran m1_4  find v(s1_4)  at=$&ts
+  meas tran m1_5  find v(s1_5)  at=$&ts
+  meas tran m1_6  find v(s1_6)  at=$&ts
+  meas tran m1_7  find v(s1_7)  at=$&ts
+  meas tran m1_8  find v(c8_s1) at=$&ts
+  let got_lo = (m1_0 gt 0.9)+2*(m1_1 gt 0.9)+4*(m1_2 gt 0.9)+8*(m1_3 gt 0.9)+16*(m1_c4 gt 0.9)
+  let got_hi = (m1_4 gt 0.9)+2*(m1_5 gt 0.9)+4*(m1_6 gt 0.9)+8*(m1_7 gt 0.9)+16*(m1_8 gt 0.9)
+  let bad_s1 = bad_s1 + ((got_lo - ex_lo)*(got_lo - ex_lo) gt 0) + ((got_hi - ex_hi)*(got_hi - ex_hi) gt 0)
+
+  let i = i + 1
+end
+
+* ---------------- 10-cycle average power (exact window: 2.5*Tclk to 12.5*Tclk) ----------------
+let tfrom = 2.5 * $&tclk
+let tto   = 12.5 * $&tclk
+meas tran iavg_b  avg i(Vdd_b)  from=$&tfrom to=$&tto
+meas tran iavg_s0 avg i(Vdd_s0) from=$&tfrom to=$&tto
+meas tran iavg_s1 avg i(Vdd_s1) from=$&tfrom to=$&tto
+
+let p_base = -iavg_b  * 1.8
+let p_s0   = -iavg_s0 * 1.8
+let p_s1   = -iavg_s1 * 1.8
+let dp_pct = 100 * (p_s0 - p_base) / p_base
+
+* ---------------- Q4c: Energy-Delay Product (EDP = P_avg * t_pd^2) using Q4a t_pd ----------------
+let tpd_base = 1.05202e-9
+let tpd_s0   = 9.61868e-10
+let tpd_s1   = 4.63227e-10
+let edp_base = p_base * tpd_base * tpd_base
+let edp_s0   = p_s0   * tpd_s0   * tpd_s0
+let edp_s1   = p_s1   * tpd_s1   * tpd_s1
+let dedp_pct = 100 * (edp_s0 - edp_base) / edp_base
+
+echo "================ Part-II Q4(b) & Q4(c) Summary (Tclk = 1.30 ns, 769.2 MHz) ================"
+echo "Functional check (10 active cycles): base=$&bad_b wrong  simd0=$&bad_s0 wrong  simd1=$&bad_s1 wrong"
+echo "P_baseline    = $&p_base W"
+echo "P_SIMD,mode0  = $&p_s0 W"
+echo "P_SIMD,mode1  = $&p_s1 W"
+echo "Power Penalty (mode 0 vs baseline) = $&dp_pct %"
+echo "EDP_baseline  = $&edp_base J*s"
+echo "EDP_SIMD,m0   = $&edp_s0 J*s  (delta = $&dedp_pct %)"
+echo "EDP_SIMD,m1   = $&edp_s1 J*s"
+.endc
+.end

@@ -1,0 +1,343 @@
+Registered 4-bit ELM adder (c0 folded into bit 0): TSPC input/output DFFs, 20L/10L inverter loads (Aditya-2025112003-Part1)
+
+.include TSMC_180nm.txt
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.param Tclk=0.6985n
+.param Tr=50p
+
+* ---- sizing knobs (k multiplies the unit width Wu of every transistor in the cell) ----
+.param kmaj=1.5
+.param kg10=1.5
+.param kt=1.5
+.param kxs3=1
+.param kpn1=1
+.param ksink=0.5
+.param kqi=3
+
+.global gnd vdd
+
+* ============================ cells ============================
+* Wu = 10 lambda = unit nMOS width, pMOS unit = 2*Wu.  k = per-cell size multiplier (sizing knob).
+* Port order everywhere: inputs..., output.  Supplies are global.
+* Late-arriving input is put on the pin nearest the output (see comments on the elm4 instances).
+
+.subckt inv in out k=1
+Mp out in vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn out in gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+.ends
+
+.subckt nand2 a b y k=1
+Mp1 y a vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mp2 y b vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn1 y a x gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn2 x b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+.ends
+
+.subckt nor2 a b y k=1
+Mp1 u a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mp2 y b u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mn1 y a gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mn2 y b gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+.ends
+
+.subckt aoi21 a1 b1 b2 y k=1
+Mpa u a1 vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb1 y b1 u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb2 y b2 u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mna y a1 gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mnb1 y b1 xb gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb2 xb b2 gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+.ends
+
+.subckt oai21 a b c y k=1
+Mpa u a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb y b u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpc y c vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnc y c x gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mna x a gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb x b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+.ends
+
+.subckt maj_n a b c y k=1
+Mna1 y a n1 gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb1 n1 b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnc y c n2 gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mna2 n2 a gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb2 n2 b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mpa1 q1 a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb1 y b q1 vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpa2 q2 a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb2 q2 b vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpc y c q2 vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+.ends
+
+.subckt xor_tg a b y k=1
+Xia a na inv
+Xib b nb inv
+Mn1 z b a gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mp1 z nb a vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn2 z nb na gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mp2 z b na vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Xo z y inv k={k}
+.ends
+
+.subckt xnor_tg a b y k=1
+Xia a na inv
+Xib b nb inv
+Mn1 z b na gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mp1 z nb na vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn2 z nb a gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mp2 z b a vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Xo z y inv k={k}
+.ends
+
+.subckt dff d clk q kq=1
+M3 n1 d vdd vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M2 x clk n1 vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M1 x d gnd gnd CMOSN W={Wu} L={L} AS={5*(Wu)*LAMBDA} PS={10*LAMBDA+2*(Wu)} AD={5*(Wu)*LAMBDA} PD={10*LAMBDA+2*(Wu)}
+M6 y clk vdd vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M5 y x n2 gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M4 n2 clk gnd gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M9 qb y vdd vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M8 qb clk n3 gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M7 n3 y gnd gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+Xq qb q inv k={kq}
+.ends
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+.subckt elm4 a0 a1 a2 a3 b0 b1 b2 b3 c0 s0 s1 s2 s3 c4
+* n suffix = inverted signal (gn = ~g, pn = ~p, gm0n = ~(g0 + p0*c0))
+* ---- leaves
+Xgn3 a3 b3 gn3 nand2
+Xpn3 a3 b3 pn3 xnor_tg
+Xgn2 a2 b2 gn2 nand2
+Xpn2 a2 b2 pn2 xnor_tg
+Xp2  pn2 p2 inv
+Xgn1 a1 b1 gn1 nand2
+Xpn1 a1 b1 pn1 xnor_tg k={kpn1}
+Xp0  a0 b0 p0 xor_tg
+* ---- bit 0 with carry-in : G cell (majority) and E cell (s0)
+Xgm0 a0 b0 c0 gm0n maj_n k={kmaj}
+Xs0  c0 p0 s0 xor_tg
+* ---- node (1,0)
+XG10 pn1 gm0n gn1 G10 oai21 k={kg10}
+Xs1  gm0n pn1 s1 xor_tg k={ksink}
+* ---- node (3,2)
+Xps3 gn2 pn3 ps3 xor_tg
+XG32 pn3 gn2 gn3 G32 oai21
+XP32 pn3 pn2 P32 nor2
+* ---- root : S cell, s2, c4
+Xt   G10 p2 t nand2 k={kt}
+Xs3  t ps3 s3 xnor_tg k={kxs3}
+Xs2  G10 pn2 s2 xnor_tg k={ksink}
+Xc4n G32 G10 P32 c4n aoi21 k={ksink}
+Xc4  c4n c4 inv k={ksink}
+.ends
+
+* ============================ supply, clock, stimulus ============================
+Vdd vdd gnd 'SUPPLY'
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+
+* vector n is applied at (n+0.2)*Tclk and captured by the input DFFs at the rising edge (n+0.5)*Tclk.
+* vectors 0-1 are zeros, 2-15 are random, 16-25 are the Q9 worst case A=1111, B=0000 with c0 toggling.
+Va0 a0i gnd pwl(0 0 2.235n 0 2.285n 1.8 5.029n 1.8 5.079n 0 5.728n 0 5.778n 1.8 6.426n 1.8 6.476n 0 7.125n 0 7.175n 1.8 9.220n 1.8 9.270n 0 10.617n 0 10.667n 1.8)
+Vb0 b0i gnd pwl(0 0 2.934n 0 2.984n 1.8 3.632n 1.8 3.682n 0 5.029n 0 5.079n 1.8 7.125n 1.8 7.175n 0 8.522n 0 8.572n 1.8 11.316n 1.8 11.366n 0)
+Va1 a1i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 2.934n 0 2.984n 1.8 3.632n 1.8 3.682n 0 5.029n 0 5.079n 1.8 6.426n 1.8 6.476n 0 9.220n 0 9.270n 1.8)
+Vb1 b1i gnd pwl(0 0 2.235n 0 2.285n 1.8 2.934n 1.8 2.984n 0 3.632n 0 3.682n 1.8 5.029n 1.8 5.079n 0 5.728n 0 5.778n 1.8 6.426n 1.8 6.476n 0 9.220n 0 9.270n 1.8 9.919n 1.8 9.969n 0)
+Va2 a2i gnd pwl(0 0 4.331n 0 4.381n 1.8 5.029n 1.8 5.079n 0 6.426n 0 6.476n 1.8 7.125n 1.8 7.175n 0 7.823n 0 7.873n 1.8 8.522n 1.8 8.572n 0 9.220n 0 9.270n 1.8 9.919n 1.8 9.969n 0 10.617n 0 10.667n 1.8)
+Vb2 b2i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 5.029n 0 5.079n 1.8 6.426n 1.8 6.476n 0 7.125n 0 7.175n 1.8 9.220n 1.8 9.270n 0 10.617n 0 10.667n 1.8 11.316n 1.8 11.366n 0)
+Va3 a3i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 2.934n 0 2.984n 1.8 3.632n 1.8 3.682n 0 4.331n 0 4.381n 1.8 5.029n 1.8 5.079n 0 6.426n 0 6.476n 1.8 7.125n 1.8 7.175n 0 7.823n 0 7.873n 1.8 9.220n 1.8 9.270n 0 10.617n 0 10.667n 1.8)
+Vb3 b3i gnd pwl(0 0 5.029n 0 5.079n 1.8 5.728n 1.8 5.778n 0 9.220n 0 9.270n 1.8 9.919n 1.8 9.969n 0 10.617n 0 10.667n 1.8 11.316n 1.8 11.366n 0)
+Vc0 c0i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 3.632n 0 3.682n 1.8 4.331n 1.8 4.381n 0 7.125n 0 7.175n 1.8 7.823n 1.8 7.873n 0 10.617n 0 10.667n 1.8 11.316n 1.8 11.366n 0 12.713n 0 12.763n 1.8 14.110n 1.8 14.160n 0 15.507n 0 15.557n 1.8 16.904n 1.8 16.954n 0)
+
+* ============================ circuit ============================
+Xfa0 a0i clk a0q dff kq={kqi}
+Xfa1 a1i clk a1q dff kq={kqi}
+Xfa2 a2i clk a2q dff kq={kqi}
+Xfa3 a3i clk a3q dff kq={kqi}
+Xfb0 b0i clk b0q dff kq={kqi}
+Xfb1 b1i clk b1q dff kq={kqi}
+Xfb2 b2i clk b2q dff kq={kqi}
+Xfb3 b3i clk b3q dff kq={kqi}
+Xfc0 c0i clk c0q dff kq={kqi}
+
+Xadd a0q a1q a2q a3q b0q b1q b2q b3q c0q s0 s1 s2 s3 c4 elm4
+
+Xfs0 s0 clk s0q dff
+Xfs1 s1 clk s1q dff
+Xfs2 s2 clk s2q dff
+Xfs3 s3 clk s3q dff
+Xfc4 c4 clk c4q dff kq={kqi}
+XL0 s0q load
+XL1 s1q load
+XL2 s2q load
+XL3 s3q load
+XL4 c4q load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+let tclk = 6.9850e-10
+
+tran 5p 20.3n
+
+* ---------------- waveforms ----------------
+let clkp = v(clk)
+let c0p  = v(c0q)+2
+let s3p  = v(s3q)+4
+let s2p  = v(s2q)+6
+let s1p  = v(s1q)+8
+let s0p  = v(s0q)+10
+let c4p  = v(c4q)+12
+set curplottitle="Aditya-2025112003-Q6a"
+plot clkp c0p s3p s2p s1p s0p c4p
+hardcopy fig_elm_waveforms.eps clkp c0p s3p s2p s1p s0p c4p
+
+* ---------------- functional check (output DFFs, sampled just before edge n+2) ----------------
+let nv = 26
+let i = 0
+let nbad = 0
+while i < nv
+  let ti = (i+0.4)*$&tclk
+  let ts = (i+2)*$&tclk
+  meas tran xa0 find v(a0i) at=$&ti
+  meas tran xa1 find v(a1i) at=$&ti
+  meas tran xa2 find v(a2i) at=$&ti
+  meas tran xa3 find v(a3i) at=$&ti
+  meas tran xb0 find v(b0i) at=$&ti
+  meas tran xb1 find v(b1i) at=$&ti
+  meas tran xb2 find v(b2i) at=$&ti
+  meas tran xb3 find v(b3i) at=$&ti
+  meas tran xc0 find v(c0i) at=$&ti
+  meas tran q0 find v(s0q) at=$&ts
+  meas tran q1 find v(s1q) at=$&ts
+  meas tran q2 find v(s2q) at=$&ts
+  meas tran q3 find v(s3q) at=$&ts
+  meas tran q4 find v(c4q) at=$&ts
+  let ex = (xa0 gt 0.9) + 2*(xa1 gt 0.9) + 4*(xa2 gt 0.9) + 8*(xa3 gt 0.9) + (xb0 gt 0.9) + 2*(xb1 gt 0.9) + 4*(xb2 gt 0.9) + 8*(xb3 gt 0.9) + (xc0 gt 0.9)
+  let got = (q0 gt 0.9) + 2*(q1 gt 0.9) + 4*(q2 gt 0.9) + 8*(q3 gt 0.9) + 16*(q4 gt 0.9)
+  echo "vector $&i : expected $&ex  got $&got"
+  let nbad = nbad + ((got-ex)*(got-ex) gt 0)
+  let i = i + 1
+end
+echo "functional check: $&nbad wrong out of $&nv vectors"
+
+* ---------------- Q9: worst-case delay, A=1111 B=0000, c0 toggling (c0q -> adder outputs) ----------------
+* c0 rises in vectors 18, 22 ; falls in vectors 20, 24  (edge at (n+0.5)*Tclk)
+let tr1 = (18.5)*$&tclk
+let tf1 = (20.5)*$&tclk
+meas tran tpd_s0_r trig v(c0q) val=0.9 rise=1 td=$&tr1 targ v(s0) val=0.9 fall=1 td=$&tr1
+meas tran tpd_s1_r trig v(c0q) val=0.9 rise=1 td=$&tr1 targ v(s1) val=0.9 fall=1 td=$&tr1
+meas tran tpd_s2_r trig v(c0q) val=0.9 rise=1 td=$&tr1 targ v(s2) val=0.9 fall=1 td=$&tr1
+meas tran tpd_s3_r trig v(c0q) val=0.9 rise=1 td=$&tr1 targ v(s3) val=0.9 fall=1 td=$&tr1
+meas tran tpd_c4_r trig v(c0q) val=0.9 rise=1 td=$&tr1 targ v(c4) val=0.9 rise=1 td=$&tr1
+meas tran tpd_s0_f trig v(c0q) val=0.9 fall=1 td=$&tf1 targ v(s0) val=0.9 rise=1 td=$&tf1
+meas tran tpd_s1_f trig v(c0q) val=0.9 fall=1 td=$&tf1 targ v(s1) val=0.9 rise=1 td=$&tf1
+meas tran tpd_s2_f trig v(c0q) val=0.9 fall=1 td=$&tf1 targ v(s2) val=0.9 rise=1 td=$&tf1
+meas tran tpd_s3_f trig v(c0q) val=0.9 fall=1 td=$&tf1 targ v(s3) val=0.9 rise=1 td=$&tf1
+meas tran tpd_c4_f trig v(c0q) val=0.9 fall=1 td=$&tf1 targ v(c4) val=0.9 fall=1 td=$&tf1
+let tpd_max = tpd_s0_r
+if tpd_s1_r gt tpd_max
+  let tpd_max = tpd_s1_r
+end
+if tpd_s2_r gt tpd_max
+  let tpd_max = tpd_s2_r
+end
+if tpd_s3_r gt tpd_max
+  let tpd_max = tpd_s3_r
+end
+if tpd_c4_r gt tpd_max
+  let tpd_max = tpd_c4_r
+end
+if tpd_s0_f gt tpd_max
+  let tpd_max = tpd_s0_f
+end
+if tpd_s1_f gt tpd_max
+  let tpd_max = tpd_s1_f
+end
+if tpd_s2_f gt tpd_max
+  let tpd_max = tpd_s2_f
+end
+if tpd_s3_f gt tpd_max
+  let tpd_max = tpd_s3_f
+end
+if tpd_c4_f gt tpd_max
+  let tpd_max = tpd_c4_f
+end
+echo "tpd_max (c0q -> adder output, A=1111 B=0000) = $&tpd_max"
+
+* ---------------- clock edge -> adder output (= input-DFF clk-to-Q + tpd): the number that sets the clock period ----------------
+let tr0 = 18.2*tclk
+let tf0 = 20.2*tclk
+meas tran tco_s0_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(s0) val=0.9 fall=1 td=$&tr0
+meas tran tco_s1_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(s1) val=0.9 fall=1 td=$&tr0
+meas tran tco_s2_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(s2) val=0.9 fall=1 td=$&tr0
+meas tran tco_s3_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(s3) val=0.9 fall=1 td=$&tr0
+meas tran tco_c4_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(c4) val=0.9 rise=1 td=$&tr0
+meas tran tco_s0_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(s0) val=0.9 rise=1 td=$&tf0
+meas tran tco_s1_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(s1) val=0.9 rise=1 td=$&tf0
+meas tran tco_s2_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(s2) val=0.9 rise=1 td=$&tf0
+meas tran tco_s3_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(s3) val=0.9 rise=1 td=$&tf0
+meas tran tco_c4_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(c4) val=0.9 fall=1 td=$&tf0
+let tco_max = tco_s0_r
+if tco_s0_f gt tco_max
+  let tco_max = tco_s0_f
+end
+if tco_s1_r gt tco_max
+  let tco_max = tco_s1_r
+end
+if tco_s1_f gt tco_max
+  let tco_max = tco_s1_f
+end
+if tco_s2_r gt tco_max
+  let tco_max = tco_s2_r
+end
+if tco_s2_f gt tco_max
+  let tco_max = tco_s2_f
+end
+if tco_s3_r gt tco_max
+  let tco_max = tco_s3_r
+end
+if tco_s3_f gt tco_max
+  let tco_max = tco_s3_f
+end
+if tco_c4_r gt tco_max
+  let tco_max = tco_c4_r
+end
+if tco_c4_f gt tco_max
+  let tco_max = tco_c4_f
+end
+echo "tco_max (clk edge -> adder output, A=1111 B=0000) = $&tco_max"
+
+* ---------------- DFF clock-to-Q (input DFF c0: clk edge -> c0q) ----------------
+let tce = 18.5*tclk
+let tcs = tce - 0.3*tclk
+meas tran tcq_r trig v(clk) val=0.9 rise=1 td=$&tcs targ v(c0q) val=0.9 rise=1 td=$&tcs
+echo "input-DFF clock-to-Q (rise) = $&tcq_r"
+
+* ---------------- power and PDP (random + critical vectors, whole run) ----------------
+let tfrom = 2.5*tclk
+let tto = 26*tclk
+meas tran iavg avg i(Vdd) from=$&tfrom to=$&tto
+let pavg = -iavg*1.8
+let pdp = pavg*tpd_max
+let pdp_tco = pavg*tco_max
+echo "Pavg = $&pavg W    PDP = Pavg*tpd_max = $&pdp J    PDP(tco) = Pavg*tco_max = $&pdp_tco J"
+echo "fmax = 1/(tpd_max + tsetup + thold): add your DFF setup/hold numbers"
+
+
+echo "tpd s3: c0 rise $&tpd_s3_r   c0 fall $&tpd_s3_f"
+echo "tco s3: c0 rise $&tco_s3_r   c0 fall $&tco_s3_f"
+echo "tpd c4: $&tpd_c4_r $&tpd_c4_f   tco c4: $&tco_c4_r $&tco_c4_f"
+
+.endc
+.end

@@ -1,0 +1,94 @@
+Q5k: MAJ-bar k=1.5, schematic vs post-layout extraction (Aditya-2025112003-Q5k)
+.include TSMC_180nm.txt
+.include maj_k15_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.global gnd vdd
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt maj_n a b c y k=1
+Xna1 y a n1 nm w={2*Wu*k}
+Xnb1 n1 b gnd nm w={2*Wu*k}
+Xnc y c n2 nm w={2*Wu*k}
+Xna2 n2 a gnd nm w={2*Wu*k}
+Xnb2 n2 b gnd nm w={2*Wu*k}
+Xpa1 q1 a vdd pm w={4*Wu*k}
+Xpb1 y b q1 pm w={4*Wu*k}
+Xpa2 q2 a vdd pm w={4*Wu*k}
+Xpb2 q2 b vdd pm w={4*Wu*k}
+Xpc y c q2 pm w={4*Wu*k}
+.ends
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+Vdd vdd gnd 'SUPPLY'
+Va a gnd pwl(0 0 2n 0 2.05n 'SUPPLY' 6n 'SUPPLY' 6.05n 0 12n 0 12.05n 'SUPPLY' 20n 'SUPPLY' 20.05n 0 26n 0 26.05n 'SUPPLY' 32n 'SUPPLY' 32.05n 0)
+Vb b gnd pwl(0 0 4n 0 4.05n 'SUPPLY' 10n 'SUPPLY' 10.05n 0 14n 0 14.05n 'SUPPLY' 18n 'SUPPLY' 18.05n 0 24n 0 24.05n 'SUPPLY' 28n 'SUPPLY' 28.05n 0)
+Vc c gnd pwl(0 0 8n 0 8.05n 'SUPPLY' 16n 'SUPPLY' 16.05n 0 22n 0 22.05n 'SUPPLY' 30n 'SUPPLY' 30.05n 0)
+Xs a b c ys maj_n k=1.5
+Xe a b c ye vdd gnd maj_k15
+XLs ys load
+XLe ye load
+* ideal reference output (MAJ-bar)
+Bd1 d1 gnd V = v(a)>0.9
+Bd2 d2 gnd V = v(b)>0.9
+Bd3 d3 gnd V = v(c)>0.9
+Be  e gnd V = SUPPLY*(1-(v(d1)*v(d2)+v(d2)*v(d3)+v(d1)*v(d3)-2*v(d1)*v(d2)*v(d3)))
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 34n
+let bad = 0
+let n = 0
+while n < 17
+  let tt = (2*n+1.8)*1e-9
+  meas tran vs find v(ys) at=$&tt
+  meas tran ve find v(ye) at=$&tt
+  meas tran vr find v(e) at=$&tt
+  let bad = bad + (abs(vs-vr) gt 0.1) + (abs(ve-vr) gt 0.1)
+  let n = n + 1
+end
+meas tran t2_s trig v(b) val=0.9 rise=1 targ v(ys) val=0.9 fall=1
+meas tran t2_e trig v(b) val=0.9 rise=1 targ v(ye) val=0.9 fall=1
+meas tran t3_s trig v(a) val=0.9 fall=1 targ v(ys) val=0.9 rise=1
+meas tran t3_e trig v(a) val=0.9 fall=1 targ v(ye) val=0.9 rise=1
+meas tran t4_s trig v(c) val=0.9 rise=1 targ v(ys) val=0.9 fall=2
+meas tran t4_e trig v(c) val=0.9 rise=1 targ v(ye) val=0.9 fall=2
+meas tran t5_s trig v(b) val=0.9 fall=1 targ v(ys) val=0.9 rise=2
+meas tran t5_e trig v(b) val=0.9 fall=1 targ v(ye) val=0.9 rise=2
+meas tran t6_s trig v(a) val=0.9 rise=2 targ v(ys) val=0.9 fall=3
+meas tran t6_e trig v(a) val=0.9 rise=2 targ v(ye) val=0.9 fall=3
+meas tran t9_s trig v(b) val=0.9 fall=2 targ v(ys) val=0.9 rise=3
+meas tran t9_e trig v(b) val=0.9 fall=2 targ v(ye) val=0.9 rise=3
+meas tran t12_s trig v(b) val=0.9 rise=3 targ v(ys) val=0.9 fall=4
+meas tran t12_e trig v(b) val=0.9 rise=3 targ v(ye) val=0.9 fall=4
+meas tran t15_s trig v(c) val=0.9 fall=2 targ v(ys) val=0.9 rise=4
+meas tran t15_e trig v(c) val=0.9 fall=2 targ v(ye) val=0.9 rise=4
+echo "---- MAJ-bar k=1.5: schematic vs extracted (s) ----"
+echo "b rises abc=110        sch $&t2_s  ext $&t2_e"
+echo "a falls abc=010        sch $&t3_s  ext $&t3_e"
+echo "c rises abc=011        sch $&t4_s  ext $&t4_e"
+echo "b falls abc=001        sch $&t5_s  ext $&t5_e"
+echo "a rises abc=101        sch $&t6_s  ext $&t6_e"
+echo "b falls abc=100        sch $&t9_s  ext $&t9_e"
+echo "b rises abc=011        sch $&t12_s  ext $&t12_e"
+echo "c falls abc=100        sch $&t15_s  ext $&t15_e"
+echo "wrong outputs (0 expected): $&bad"
+let in_a = v(a)+10
+let in_b = v(b)+8
+let in_c = v(c)+6
+let o_sch = v(ys)+2
+let o_ext = v(ye)
+set curplottitle="Aditya-2025112003-Q5k"
+plot in_a in_b in_c o_sch o_ext
+hardcopy q5k_maj.eps in_a in_b in_c o_sch o_ext
+.endc
+.end

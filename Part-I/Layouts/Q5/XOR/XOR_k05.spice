@@ -1,0 +1,55 @@
+* SPICE3 file created from XOR_k05.ext - technology: scmos
+
+.option scale=90n
+
+M1000 z b na VDD pfet w=10 l=2
++  ad=30p pd=16u as=50p ps=30u
+M1001 GND b nb Gnd nfet w=10 l=2
++  ad=50p pd=30u as=50p ps=30u
+M1002 z b a Gnd nfet w=5 l=2
++  ad=15p pd=11u as=25p ps=20u
+M1003 y z VDD VDD pfet w=10 l=2
++  ad=50p pd=30u as=50p ps=30u
+M1004 na a VDD VDD pfet w=20 l=2
++  ad=100p pd=50u as=100p ps=50u
+M1005 VDD b nb VDD pfet w=20 l=2
++  ad=100p pd=50u as=100p ps=50u
+M1006 na a GND Gnd nfet w=10 l=2
++  ad=50p pd=30u as=50p ps=30u
+M1007 na nb z Gnd nfet w=5 l=2
++  ad=25p pd=20u as=15p ps=11u
+M1008 a nb z VDD pfet w=10 l=2
++  ad=50p pd=30u as=30p ps=16u
+M1009 y z GND Gnd nfet w=5 l=2
++  ad=25p pd=20u as=25p ps=20u
+C0 b z 0.01666f
+C1 GND z 0.01357f
+C2 GND b 0.00282f
+C3 na z 0.45651f
+C4 b na 0.05271f
+C5 nb z 0.07705f
+C6 VDD z 0.04307f
+C7 GND na 0.10101f
+C8 b nb 0.18246f
+C9 b VDD 0.05533f
+C10 GND nb 0.06409f
+C11 y z 0.05168f
+C12 na nb 0.49024f
+C13 na VDD 0.19232f
+C14 y GND 0.03762f
+C15 VDD nb 0.15113f
+C16 a z 0.20056f
+C17 b a 0.00692f
+C18 y VDD 0.06023f
+C19 GND a 0.07385f
+C20 na a 0.42917f
+C21 a nb 0.01991f
+C22 VDD a 0.09183f
+C23 GND 0 0.31438f **FLOATING
+C24 y 0 0.22938f **FLOATING
+C25 z 0 0.69595f **FLOATING
+C26 nb 0 0.77447f **FLOATING
+C27 na 0 0.41818f **FLOATING
+C28 b 0 0.73202f **FLOATING
+C29 a 0 1.05965f **FLOATING
+C30 VDD 0 3.44308f **FLOATING

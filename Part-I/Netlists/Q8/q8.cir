@@ -1,0 +1,139 @@
+Q8: Post-layout 4-bit ELM adder verification (Aditya-2025112003-Q8a)
+
+.include TSMC_180nm.txt
+.include elm_top_ext.sub
+
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Tclk=0.6985n
+.param Tr=50p
+
+.global gnd vdd
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+* ============================ supply, clock, stimulus ============================
+Vdd vdd gnd 'SUPPLY'
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+
+* Same 26-vector sequence as q6.cir (at Tclk = 0.6985n)
+Va0 a0i gnd pwl(0 0 2.235n 0 2.285n 1.8 5.029n 1.8 5.079n 0 5.728n 0 5.778n 1.8 6.426n 1.8 6.476n 0 7.125n 0 7.175n 1.8 9.220n 1.8 9.270n 0 10.617n 0 10.667n 1.8)
+Vb0 b0i gnd pwl(0 0 2.934n 0 2.984n 1.8 3.632n 1.8 3.682n 0 5.029n 0 5.079n 1.8 7.125n 1.8 7.175n 0 8.522n 0 8.572n 1.8 11.316n 1.8 11.366n 0)
+Va1 a1i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 2.934n 0 2.984n 1.8 3.632n 1.8 3.682n 0 5.029n 0 5.079n 1.8 6.426n 1.8 6.476n 0 9.220n 0 9.270n 1.8)
+Vb1 b1i gnd pwl(0 0 2.235n 0 2.285n 1.8 2.934n 1.8 2.984n 0 3.632n 0 3.682n 1.8 5.029n 1.8 5.079n 0 5.728n 0 5.778n 1.8 6.426n 1.8 6.476n 0 9.220n 0 9.270n 1.8 9.919n 1.8 9.969n 0)
+Va2 a2i gnd pwl(0 0 4.331n 0 4.381n 1.8 5.029n 1.8 5.079n 0 6.426n 0 6.476n 1.8 7.125n 1.8 7.175n 0 7.823n 0 7.873n 1.8 8.522n 1.8 8.572n 0 9.220n 0 9.270n 1.8 9.919n 1.8 9.969n 0 10.617n 0 10.667n 1.8)
+Vb2 b2i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 5.029n 0 5.079n 1.8 6.426n 1.8 6.476n 0 7.125n 0 7.175n 1.8 9.220n 1.8 9.270n 0 10.617n 0 10.667n 1.8 11.316n 1.8 11.366n 0)
+Va3 a3i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 2.934n 0 2.984n 1.8 3.632n 1.8 3.682n 0 4.331n 0 4.381n 1.8 5.029n 1.8 5.079n 0 6.426n 0 6.476n 1.8 7.125n 1.8 7.175n 0 7.823n 0 7.873n 1.8 9.220n 1.8 9.270n 0 10.617n 0 10.667n 1.8)
+Vb3 b3i gnd pwl(0 0 5.029n 0 5.079n 1.8 5.728n 1.8 5.778n 0 9.220n 0 9.270n 1.8 9.919n 1.8 9.969n 0 10.617n 0 10.667n 1.8 11.316n 1.8 11.366n 0)
+Vc0 c0i gnd pwl(0 0 1.537n 0 1.587n 1.8 2.235n 1.8 2.285n 0 3.632n 0 3.682n 1.8 4.331n 1.8 4.381n 0 7.125n 0 7.175n 1.8 7.823n 1.8 7.873n 0 10.617n 0 10.667n 1.8 11.316n 1.8 11.366n 0 12.713n 0 12.763n 1.8 14.110n 1.8 14.160n 0 15.507n 0 15.557n 1.8 16.904n 1.8 16.954n 0)
+
+* ============================ extracted circuit ============================
+Xtop a0i a1i a2i a3i b0i b1i b2i b3i c0i clk s0q s1q s2q s3q c4q vdd gnd elm_top
+
+XL0 s0q load
+XL1 s1q load
+XL2 s2q load
+XL3 s3q load
+XL4 c4q load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+let tclk = 6.9850e-10
+tran 5p 20.3n
+
+* ---------------- waveforms ----------------
+let clkp = v(clk)
+let c0p = v("xtop.u_s0/a")+2
+let s3p  = v(s3q)+4
+let s2p  = v(s2q)+6
+let s1p  = v(s1q)+8
+let s0p  = v(s0q)+10
+let c4p  = v(c4q)+12
+set curplottitle="Aditya-2025112003-Q8a"
+plot clkp c0p s3p s2p s1p s0p c4p
+hardcopy fig_q8_post_waveforms.eps clkp c0p s3p s2p s1p s0p c4p
+
+* ---------------- functional check ----------------
+let nv = 26
+let i = 0
+let nbad = 0
+while i < nv
+  let ti = (i+0.4)*$&tclk
+  let ts = (i+2)*$&tclk
+  meas tran xa0 find v(a0i) at=$&ti
+  meas tran xa1 find v(a1i) at=$&ti
+  meas tran xa2 find v(a2i) at=$&ti
+  meas tran xa3 find v(a3i) at=$&ti
+  meas tran xb0 find v(b0i) at=$&ti
+  meas tran xb1 find v(b1i) at=$&ti
+  meas tran xb2 find v(b2i) at=$&ti
+  meas tran xb3 find v(b3i) at=$&ti
+  meas tran xc0 find v(c0i) at=$&ti
+  meas tran q0 find v(s0q) at=$&ts
+  meas tran q1 find v(s1q) at=$&ts
+  meas tran q2 find v(s2q) at=$&ts
+  meas tran q3 find v(s3q) at=$&ts
+  meas tran q4 find v(c4q) at=$&ts
+  let ex = (xa0 gt 0.9) + 2*(xa1 gt 0.9) + 4*(xa2 gt 0.9) + 8*(xa3 gt 0.9) + (xb0 gt 0.9) + 2*(xb1 gt 0.9) + 4*(xb2 gt 0.9) + 8*(xb3 gt 0.9) + (xc0 gt 0.9)
+  let got = (q0 gt 0.9) + 2*(q1 gt 0.9) + 4*(q2 gt 0.9) + 8*(q3 gt 0.9) + 16*(q4 gt 0.9)
+  echo "vector $&i : expected $&ex  got $&got"
+  let nbad = nbad + ((got-ex)*(got-ex) gt 0)
+  let i = i + 1
+end
+echo "functional check (post-layout): $&nbad wrong out of $&nv vectors"
+
+* ---------------- Q9: worst-case delay (c0q -> combinational adder outputs) ----------------
+let tr1 = 18.5*$&tclk
+let tf1 = 20.5*$&tclk
+meas tran tpd_s0_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=$&tr1 targ v(xtop.u_s0/y) val=0.9 fall=1 td=$&tr1
+meas tran tpd_s1_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=$&tr1 targ v(xtop.u_s1/y) val=0.9 fall=1 td=$&tr1
+meas tran tpd_s2_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=$&tr1 targ v(xtop.u_s2/y) val=0.9 fall=1 td=$&tr1
+meas tran tpd_s3_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=$&tr1 targ v(xtop.u_s3/y) val=0.9 fall=1 td=$&tr1
+meas tran tpd_c4_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=$&tr1 targ v(xtop.u_c4/out) val=0.9 rise=1 td=$&tr1
+meas tran tpd_s0_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=$&tf1 targ v(xtop.u_s0/y) val=0.9 rise=1 td=$&tf1
+meas tran tpd_s1_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=$&tf1 targ v(xtop.u_s1/y) val=0.9 rise=1 td=$&tf1
+meas tran tpd_s2_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=$&tf1 targ v(xtop.u_s2/y) val=0.9 rise=1 td=$&tf1
+meas tran tpd_s3_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=$&tf1 targ v(xtop.u_s3/y) val=0.9 rise=1 td=$&tf1
+meas tran tpd_c4_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=$&tf1 targ v(xtop.u_c4/out) val=0.9 fall=1 td=$&tf1
+
+* ---------------- clock edge -> combinational adder outputs ----------------
+let tr0 = 18.2*$&tclk
+let tf0 = 20.2*$&tclk
+meas tran tco_s0_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(xtop.u_s0/y) val=0.9 fall=1 td=$&tr0
+meas tran tco_s1_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(xtop.u_s1/y) val=0.9 fall=1 td=$&tr0
+meas tran tco_s2_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(xtop.u_s2/y) val=0.9 fall=1 td=$&tr0
+meas tran tco_s3_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(xtop.u_s3/y) val=0.9 fall=1 td=$&tr0
+meas tran tco_c4_r trig v(clk) val=0.9 rise=1 td=$&tr0 targ v(xtop.u_c4/out) val=0.9 rise=1 td=$&tr0
+meas tran tco_s0_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(xtop.u_s0/y) val=0.9 rise=1 td=$&tf0
+meas tran tco_s1_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(xtop.u_s1/y) val=0.9 rise=1 td=$&tf0
+meas tran tco_s2_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(xtop.u_s2/y) val=0.9 rise=1 td=$&tf0
+meas tran tco_s3_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(xtop.u_s3/y) val=0.9 rise=1 td=$&tf0
+meas tran tco_c4_f trig v(clk) val=0.9 rise=1 td=$&tf0 targ v(xtop.u_c4/out) val=0.9 fall=1 td=$&tf0
+
+* ---------------- input-DFF clock-to-Q ----------------
+let tcs = 18.2*$&tclk
+meas tran tcq_r trig v(clk) val=0.9 rise=1 td=$&tcs targ v(xtop.u_s0/a) val=0.9 rise=1 td=$&tcs
+
+* ---------------- power and PDP ----------------
+let tfrom = 2.5*$&tclk
+let tto   = 26*$&tclk
+meas tran iavg avg i(Vdd) from=$&tfrom to=$&tto
+let pavg = -iavg*1.8
+let pdp  = pavg*tpd_s3_r
+
+echo "---- Post-layout summary (Tclk = $&tclk s) ----"
+echo "tpd s3: c0 rise $&tpd_s3_r   c0 fall $&tpd_s3_f"
+echo "tco s3: c0 rise $&tco_s3_r   c0 fall $&tco_s3_f"
+echo "tpd c4: c0 rise $&tpd_c4_r   c0 fall $&tpd_c4_f"
+echo "tco c4: c0 rise $&tco_c4_r   c0 fall $&tco_c4_f"
+echo "input-DFF tcq (rise): $&tcq_r"
+echo "Pavg = $&pavg W    PDP(s3_r) = $&pdp J"
+.endc
+.end

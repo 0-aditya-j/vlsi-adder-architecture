@@ -1,0 +1,168 @@
+Part-II Q3 & Q4a: Post-layout 8-bit Baseline vs SIMD delay comparison (Aditya-2025112003-P2b)
+
+.include TSMC_180nm.txt
+.include elm8_baseline_ext.sub
+.include elm8_simd_ext.sub
+
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Tclk=3n
+.param Tr=50p
+
+.global gnd vdd
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+* ============================ supply, clock, stimulus ============================
+Vdd    vdd    gnd 'SUPPLY'
+Vclk   clk    gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+Vmode0 mode0  gnd 0
+Vmode1 mode1  gnd 'SUPPLY'
+
+* Worst-case vector for 8-bit carry chain: A = 0xFF, B = 0x00
+Vhi hi gnd 'SUPPLY'
+Vlo lo gnd 0
+
+* Edges at 1.5n (init), 4.5n (c0: 0->1), 7.5n (c0: 1->0, b4_m1: 0->1), 10.5n (b4_m1: 1->0)
+Vc0   c0i   gnd pwl(0 0  3.9n 0  3.95n 'SUPPLY'  6.9n 'SUPPLY'  6.95n 0)
+Vb4m1 b4_m1 gnd pwl(0 0  6.9n 0  6.95n 'SUPPLY'  9.9n 'SUPPLY'  9.95n 0)
+
+* ============================ 1. Baseline Direct 8-bit CLA ============================
+Xbase hi hi hi hi hi hi hi hi  lo lo lo lo lo lo lo lo  c0i clk
++     bs0 bs1 bs2 bs3 bs4 bs5 bs6 bs7 bc4 bc8  vdd gnd  elm8_baseline
+
+XLb0 bs0 load
+XLb1 bs1 load
+XLb2 bs2 load
+XLb3 bs3 load
+XLb4 bs4 load
+XLb5 bs5 load
+XLb6 bs6 load
+XLb7 bs7 load
+XLb8 bc4 load
+XLb9 bc8 load
+
+* ============================ 2. SIMD 8-bit CLA (SIMD_MODE = 0) ============================
+Xsimd0 hi hi hi hi hi hi hi hi  lo lo lo lo lo lo lo lo  c0i clk mode0
++      s0_0 s0_1 s0_2 s0_3 s0_4 s0_5 s0_6 s0_7 c4_s0 c8_s0  vdd gnd  elm8_simd
+
+XLs00 s0_0  load
+XLs01 s0_1  load
+XLs02 s0_2  load
+XLs03 s0_3  load
+XLs04 s0_4  load
+XLs05 s0_5  load
+XLs06 s0_6  load
+XLs07 s0_7  load
+XLs08 c4_s0 load
+XLs09 c8_s0 load
+
+* ============================ 3. SIMD 8-bit CLA (SIMD_MODE = 1, Dual 4-bit) ============================
+Xsimd1 hi hi hi hi hi hi hi hi  lo lo lo lo b4_m1 lo lo lo  c0i clk mode1
++      s1_0 s1_1 s1_2 s1_3 s1_4 s1_5 s1_6 s1_7 c4_s1 c8_s1  vdd gnd  elm8_simd
+
+XLs10 s1_0  load
+XLs11 s1_1  load
+XLs12 s1_2  load
+XLs13 s1_3  load
+XLs14 s1_4  load
+XLs15 s1_5  load
+XLs16 s1_6  load
+XLs17 s1_7  load
+XLs18 c4_s1 load
+XLs19 c8_s1 load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+tran 5p 14n
+
+* ---------------- Q4a: Baseline vs SIMD (mode 0) worst-case delay (c0q -> S7, C8) ----------------
+* c0q rising at edge 2 (4.5n) -> S7 falls (t_pHL), C8 rises (t_pLH)
+meas tran tpd_base_s7_r trig v(xbase.cla0/u_s0/a)  val=0.9 rise=1 td=4.4n targ v(xbase.cla1/u_s3/y)   val=0.9 fall=1 td=4.4n
+meas tran tpd_base_c8_r trig v(xbase.cla0/u_s0/a)  val=0.9 rise=1 td=4.4n targ v(xbase.cla1/u_c4/out) val=0.9 rise=1 td=4.4n
+meas tran tpd_s0_s7_r   trig v(xsimd0.cla0/u_s0/a) val=0.9 rise=1 td=4.4n targ v(xsimd0.cla1/u_s3/y)  val=0.9 fall=1 td=4.4n
+meas tran tpd_s0_c8_r   trig v(xsimd0.cla0/u_s0/a) val=0.9 rise=1 td=4.4n targ v(xsimd0.cla1/u_c4/out) val=0.9 rise=1 td=4.4n
+
+* c0q falling at edge 3 (7.5n) -> S7 rises (t_pLH), C8 falls (t_pHL)
+meas tran tpd_base_s7_f trig v(xbase.cla0/u_s0/a)  val=0.9 fall=1 td=7.4n targ v(xbase.cla1/u_s3/y)   val=0.9 rise=1 td=7.4n
+meas tran tpd_base_c8_f trig v(xbase.cla0/u_s0/a)  val=0.9 fall=1 td=7.4n targ v(xbase.cla1/u_c4/out) val=0.9 fall=1 td=7.4n
+meas tran tpd_s0_s7_f   trig v(xsimd0.cla0/u_s0/a) val=0.9 fall=1 td=7.4n targ v(xsimd0.cla1/u_s3/y)  val=0.9 rise=1 td=7.4n
+meas tran tpd_s0_c8_f   trig v(xsimd0.cla0/u_s0/a) val=0.9 fall=1 td=7.4n targ v(xsimd0.cla1/u_c4/out) val=0.9 fall=1 td=7.4n
+
+* Clock-to-combinational-output (needed to estimate 8-bit f_max for Q4b)
+meas tran tco_base_r trig v(clk) val=0.9 rise=1 td=4.3n targ v(xbase.cla1/u_s3/y)  val=0.9 fall=1 td=4.3n
+meas tran tco_base_f trig v(clk) val=0.9 rise=1 td=7.3n targ v(xbase.cla1/u_s3/y)  val=0.9 rise=1 td=7.3n
+meas tran tco_s0_r   trig v(clk) val=0.9 rise=1 td=4.3n targ v(xsimd0.cla1/u_s3/y) val=0.9 fall=1 td=4.3n
+meas tran tco_s0_f   trig v(clk) val=0.9 rise=1 td=7.3n targ v(xsimd0.cla1/u_s3/y) val=0.9 rise=1 td=7.3n
+
+* Stage-by-stage breakdown on c0: 0->1 (CLA0 -> inter-block carry -> CLA1)
+meas tran b_c0_to_c4n   trig v(xbase.cla0/u_s0/a)  val=0.9 rise=1 td=4.4n targ v(xbase.cla0/u_c4n/y) val=0.9 fall=1 td=4.4n
+meas tran b_c4n_to_cin1 trig v(xbase.cla0/u_c4n/y) val=0.9 fall=1 td=4.4n targ v(xbase.cla1/cin1)      val=0.9 rise=1 td=4.4n
+meas tran b_cin1_to_s7  trig v(xbase.cla1/cin1)    val=0.9 rise=1 td=4.4n targ v(xbase.cla1/u_s3/y)    val=0.9 fall=1 td=4.4n
+
+meas tran s_c0_to_c4n   trig v(xsimd0.cla0/u_s0/a) val=0.9 rise=1 td=4.4n targ v(xsimd0.u_gate/b)      val=0.9 fall=1 td=4.4n
+meas tran s_c4n_to_cin1 trig v(xsimd0.u_gate/b)    val=0.9 fall=1 td=4.4n targ v(xsimd0.u_gate/y)      val=0.9 rise=1 td=4.4n
+meas tran s_cin1_to_s7  trig v(xsimd0.u_gate/y)    val=0.9 rise=1 td=4.4n targ v(xsimd0.cla1/u_s3/y)   val=0.9 fall=1 td=4.4n
+
+* ---------------- Q3: SIMD_MODE = 1 (Dual 4-bit) worst-case delays & isolation ----------------
+* CLA0 lower 4-bit: c0q -> S3 (edges 2 and 3)
+meas tran tpd_s1_cla0_r trig v(xsimd1.cla0/u_s0/a) val=0.9 rise=1 td=4.4n targ v(xsimd1.cla0/u_s3/y) val=0.9 fall=1 td=4.4n
+meas tran tpd_s1_cla0_f trig v(xsimd1.cla0/u_s0/a) val=0.9 fall=1 td=7.4n targ v(xsimd1.cla0/u_s3/y) val=0.9 rise=1 td=7.4n
+
+* CLA1 upper 4-bit (independent with cin1=0): b4q -> S7 (edges 3 and 4)
+meas tran tpd_s1_cla1_r trig v(xsimd1.cla1/u_p0/b) val=0.9 rise=1 td=7.4n  targ v(xsimd1.cla1/u_s3/y) val=0.9 fall=1 td=7.4n
+meas tran tpd_s1_cla1_f trig v(xsimd1.cla1/u_p0/b) val=0.9 fall=1 td=10.4n targ v(xsimd1.cla1/u_s3/y) val=0.9 rise=1 td=10.4n
+
+* Isolation check in Dual 4-bit mode during CLA0 carry toggle (4.4n - 6.8n):
+meas tran iso_cin1_max max v(xsimd1.u_gate/y)    from=4.4n to=6.8n
+meas tran iso_s7_min   min v(xsimd1.cla1/u_s3/y) from=4.4n to=6.8n
+
+let dtpd_r   = tpd_s0_s7_r - tpd_base_s7_r
+let pct_r    = 100 * dtpd_r / tpd_base_s7_r
+let dtpd_f   = tpd_s0_s7_f - tpd_base_s7_f
+let pct_f    = 100 * dtpd_f / tpd_base_s7_f
+
+echo "================ Part-II Q3 & Q4(a) Post-Layout Delay Summary ================"
+echo "8-bit Baseline (c0->S7):     rise(HL)=$&tpd_base_s7_r   fall(LH)=$&tpd_base_s7_f"
+echo "8-bit SIMD Mode 0 (c0->S7):  rise(HL)=$&tpd_s0_s7_r     fall(LH)=$&tpd_s0_s7_f"
+echo "Delay Penalty (c0 0->1):     delta=$&dtpd_r s  ($&pct_r %)"
+echo "Delay Penalty (c0 1->0):     delta=$&dtpd_f s  ($&pct_f %)"
+echo "8-bit C8 (c0 0->1):          base=$&tpd_base_c8_r       simd0=$&tpd_s0_c8_r"
+echo "8-bit tco (clk->S7):         base(r/f)=$&tco_base_r / $&tco_base_f   simd0(r/f)=$&tco_s0_r / $&tco_s0_f"
+echo "------------------------------------------------------------------------------"
+echo "Stage breakdown (c0 0->1):"
+echo "  Baseline: CLA0(c0->c4n)=$&b_c0_to_c4n  INV_k05(c4n->cin1)=$&b_c4n_to_cin1  CLA1(cin1->S7)=$&b_cin1_to_s7"
+echo "  SIMD m=0: CLA0(c0->c4n)=$&s_c0_to_c4n  NOR2_k1(c4n->cin1)=$&s_c4n_to_cin1  CLA1(cin1->S7)=$&s_cin1_to_s7"
+echo "------------------------------------------------------------------------------"
+echo "Dual 4-bit Mode 1 (CLA0 c0->S3): rise(HL)=$&tpd_s1_cla0_r   fall(LH)=$&tpd_s1_cla0_f"
+echo "Dual 4-bit Mode 1 (CLA1 b4->S7): rise(HL)=$&tpd_s1_cla1_r   fall(LH)=$&tpd_s1_cla1_f"
+echo "Mode 1 isolation (4.4n-6.8n):    max cin1=$&iso_cin1_max V   min S7=$&iso_s7_min V (expected ~1.8V)"
+
+* ---------------- Plot P2b: Baseline vs SIMD (mode 0) zoomed on c0 0->1 ----------------
+let p_c0q    = v("xsimd0.cla0/u_s0/a") + 8
+let p_b_cin1 = v("xbase.cla1/cin1")    + 6
+let p_s_cin1 = v("xsimd0.u_gate/y")    + 4
+let p_b_s7   = v("xbase.cla1/u_s3/y")  + 2
+let p_s_s7   = v("xsimd0.cla1/u_s3/y")
+set curplottitle="Aditya-2025112003-P2b"
+plot p_c0q p_b_cin1 p_s_cin1 p_b_s7 p_s_s7 xlimit 4.4n 6.0n
+hardcopy fig_p2_base_vs_simd_delay.eps p_c0q p_b_cin1 p_s_cin1 p_b_s7 p_s_s7 xlimit 4.4n 6.0n
+
+* ---------------- Plot P2c: SIMD Mode 0 vs Mode 1 (isolation + Dual 4-bit) ----------------
+let m_c0q   = v("xsimd1.cla0/u_s0/a") + 8
+let m_s3    = v("xsimd1.cla0/u_s3/y") + 6
+let m_cin1  = v("xsimd1.u_gate/y")    + 4
+let m_s7_m1 = v("xsimd1.cla1/u_s3/y") + 2
+let m_s7_m0 = v("xsimd0.cla1/u_s3/y")
+set curplottitle="Aditya-2025112003-P2c"
+plot m_c0q m_s3 m_cin1 m_s7_m1 m_s7_m0 xlimit 4.2n 9.0n
+hardcopy fig_p2_mode0_vs_mode1.eps m_c0q m_s3 m_cin1 m_s7_m1 m_s7_m0 xlimit 4.2n 9.0n
+.endc
+.end

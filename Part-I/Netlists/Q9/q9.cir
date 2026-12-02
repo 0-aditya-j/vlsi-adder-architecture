@@ -1,0 +1,138 @@
+Q9: Post-layout critical path delay characterization (Aditya-2025112003-Q9)
+
+.include TSMC_180nm.txt
+.include elm_top_ext.sub
+
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Tclk=2n
+.param Tr=50p
+
+.global gnd vdd
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+* ============================ supply, clock, stimulus ============================
+Vdd  vdd gnd 'SUPPLY'
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+
+* Worst-case vector: A = 1111, B = 0000 (constant so all p_i = 1, g_i = 0)
+Va0 a0i gnd 'SUPPLY'
+Va1 a1i gnd 'SUPPLY'
+Va2 a2i gnd 'SUPPLY'
+Va3 a3i gnd 'SUPPLY'
+Vb0 b0i gnd 0
+Vb1 b1i gnd 0
+Vb2 b2i gnd 0
+Vb3 b3i gnd 0
+
+* c0 = 0 for cycles 0-1 (edges at 1n, 3n) -> S=1111, C4=0
+* c0 rises before edge 3 (5n) -> S flips 1111 -> 0000, C4 flips 0 -> 1
+* c0 falls before edge 5 (9n) -> S flips 0000 -> 1111, C4 flips 1 -> 0
+Vc0 c0i gnd pwl(0 0  4.4n 0  4.45n 'SUPPLY'  8.4n 'SUPPLY'  8.45n 0)
+
+* ============================ extracted circuit ============================
+Xtop a0i a1i a2i a3i b0i b1i b2i b3i c0i clk s0q s1q s2q s3q c4q vdd gnd elm_top
+
+XL0 s0q load
+XL1 s1q load
+XL2 s2q load
+XL3 s3q load
+XL4 c4q load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+tran 2p 12n
+
+* ---------------- all 10 combinational arcs: c0q -> S0..S3, C4 ----------------
+* c0q rising at edge 3 (5.0n) -> S0..S3 fall (t_pHL), C4 rises (t_pLH)
+meas tran tpd_s0_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=4.9n targ v(xtop.u_s0/y)   val=0.9 fall=1 td=4.9n
+meas tran tpd_s1_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=4.9n targ v(xtop.u_s1/y)   val=0.9 fall=1 td=4.9n
+meas tran tpd_s2_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=4.9n targ v(xtop.u_s2/y)   val=0.9 fall=1 td=4.9n
+meas tran tpd_s3_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=4.9n targ v(xtop.u_s3/y)   val=0.9 fall=1 td=4.9n
+meas tran tpd_c4_r trig v(xtop.u_s0/a) val=0.9 rise=1 td=4.9n targ v(xtop.u_c4/out) val=0.9 rise=1 td=4.9n
+
+* c0q falling at edge 5 (9.0n) -> S0..S3 rise (t_pLH), C4 falls (t_pHL)
+meas tran tpd_s0_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=8.9n targ v(xtop.u_s0/y)   val=0.9 rise=1 td=8.9n
+meas tran tpd_s1_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=8.9n targ v(xtop.u_s1/y)   val=0.9 rise=1 td=8.9n
+meas tran tpd_s2_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=8.9n targ v(xtop.u_s2/y)   val=0.9 rise=1 td=8.9n
+meas tran tpd_s3_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=8.9n targ v(xtop.u_s3/y)   val=0.9 rise=1 td=8.9n
+meas tran tpd_c4_f trig v(xtop.u_s0/a) val=0.9 fall=1 td=8.9n targ v(xtop.u_c4/out) val=0.9 fall=1 td=8.9n
+
+* ---------------- stage-by-stage breakdown along critical path (c0q rise -> s3 fall) ----------------
+* c0q (u_s0/a) -> gm0n (u_s1/a) -> G10 (u_t/a) -> t (u_t/y) -> s3 (u_s3/y)
+meas tran d_maj  trig v(xtop.u_s0/a) val=0.9 rise=1 td=4.9n targ v(xtop.u_s1/a) val=0.9 fall=1 td=4.9n
+meas tran d_g10  trig v(xtop.u_s1/a) val=0.9 fall=1 td=4.9n targ v(xtop.u_t/a)  val=0.9 rise=1 td=4.9n
+meas tran d_nand trig v(xtop.u_t/a)  val=0.9 rise=1 td=4.9n targ v(xtop.u_t/y)  val=0.9 fall=1 td=4.9n
+meas tran d_xnor trig v(xtop.u_t/y)  val=0.9 fall=1 td=4.9n targ v(xtop.u_s3/y) val=0.9 fall=1 td=4.9n
+
+* ---------------- find tpd_max across all 10 arcs ----------------
+let tpd_max = tpd_s0_r
+if tpd_s1_r gt tpd_max
+  let tpd_max = tpd_s1_r
+end
+if tpd_s2_r gt tpd_max
+  let tpd_max = tpd_s2_r
+end
+if tpd_s3_r gt tpd_max
+  let tpd_max = tpd_s3_r
+end
+if tpd_c4_r gt tpd_max
+  let tpd_max = tpd_c4_r
+end
+if tpd_s0_f gt tpd_max
+  let tpd_max = tpd_s0_f
+end
+if tpd_s1_f gt tpd_max
+  let tpd_max = tpd_s1_f
+end
+if tpd_s2_f gt tpd_max
+  let tpd_max = tpd_s2_f
+end
+if tpd_s3_f gt tpd_max
+  let tpd_max = tpd_s3_f
+end
+if tpd_c4_f gt tpd_max
+  let tpd_max = tpd_c4_f
+end
+
+echo "================ Q9 Post-Layout Critical Path Summary (s) ================"
+echo "Output | c0q rise (0->1)   | c0q fall (1->0)"
+echo "s0     | $&tpd_s0_r (HL)   | $&tpd_s0_f (LH)"
+echo "s1     | $&tpd_s1_r (HL)   | $&tpd_s1_f (LH)"
+echo "s2     | $&tpd_s2_r (HL)   | $&tpd_s2_f (LH)"
+echo "s3     | $&tpd_s3_r (HL)   | $&tpd_s3_f (LH)"
+echo "c4     | $&tpd_c4_r (LH)   | $&tpd_c4_f (HL)"
+echo "--------------------------------------------------------------------------"
+echo "Stage delays (c0q^ -> s3v): MAJ=$&d_maj  G10=$&d_g10  NAND=$&d_nand  XNOR=$&d_xnor"
+echo "tpd_max = $&tpd_max s"
+
+* ---------------- Plot Q9a: zoomed c0q^ -> all combinational outputs ----------------
+let c0p = v("xtop.u_s0/a") + 10
+let s0p = v("xtop.u_s0/y") + 8
+let s1p = v("xtop.u_s1/y") + 6
+let s2p = v("xtop.u_s2/y") + 4
+let c4p = v("xtop.u_c4/out") + 2
+let s3p = v("xtop.u_s3/y")
+set curplottitle="Aditya-2025112003-Q9a"
+plot c0p s0p s1p s2p c4p s3p xlimit 4.9n 5.8n
+hardcopy fig_q9_all_outputs.eps c0p s0p s1p s2p c4p s3p xlimit 4.9n 5.8n
+
+* ---------------- Plot Q9b: 4-stage critical chain propagation ----------------
+let st0_c0q  = v("xtop.u_s0/a") + 8
+let st1_gm0n = v("xtop.u_s1/a") + 6
+let st2_g10  = v("xtop.u_t/a")  + 4
+let st3_t    = v("xtop.u_t/y")  + 2
+let st4_s3   = v("xtop.u_s3/y")
+set curplottitle="Aditya-2025112003-Q9b"
+plot st0_c0q st1_gm0n st2_g10 st3_t st4_s3 xlimit 4.9n 5.8n
+hardcopy fig_q9_crit_stages.eps st0_c0q st1_gm0n st2_g10 st3_t st4_s3 xlimit 4.9n 5.8n
+.endc
+.end

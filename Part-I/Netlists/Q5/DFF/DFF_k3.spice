@@ -1,0 +1,60 @@
+* SPICE3 file created from DFF_k3.ext - technology: scmos
+
+.option scale=90n
+
+M1000 x clk a_10_93# VDD pfet w=20 l=2
++  ad=100p pd=50u as=60p ps=26u
+M1001 a_26_0# x y Gnd nfet w=20 l=2
++  ad=60p pd=26u as=100p ps=50u
+M1002 a_10_93# d VDD VDD pfet w=20 l=2
++  ad=60p pd=26u as=100p ps=50u
+M1003 q qb VDD VDD pfet w=60 l=2
++  ad=0.3n pd=0.13m as=0.3n ps=0.13m
+M1004 a_42_0# y GND Gnd nfet w=20 l=2
++  ad=60p pd=26u as=60p ps=26u
+M1005 VDD clk y VDD pfet w=20 l=2
++  ad=60p pd=26u as=100p ps=50u
+M1006 x d GND Gnd nfet w=10 l=2
++  ad=50p pd=30u as=50p ps=30u
+M1007 GND clk a_26_0# Gnd nfet w=20 l=2
++  ad=60p pd=26u as=60p ps=26u
+M1008 qb clk a_42_0# Gnd nfet w=20 l=2
++  ad=100p pd=50u as=60p ps=26u
+M1009 qb y VDD VDD pfet w=20 l=2
++  ad=100p pd=50u as=60p ps=26u
+M1010 q qb GND Gnd nfet w=30 l=2
++  ad=0.15n pd=70u as=0.15n ps=70u
+C0 VDD clk 0.15503f
+C1 q GND 0.15498f
+C2 y a_26_0# 0
+C3 clk qb 0.00234f
+C4 a_10_93# x 0
+C5 VDD q 0.33416f
+C6 clk x 0.02499f
+C7 y clk 0.19633f
+C8 qb GND 0.16974f
+C9 x GND 0.08774f
+C10 clk d 0.01133f
+C11 y GND 0.00234f
+C12 VDD qb 0.20461f
+C13 VDD x 0.07518f
+C14 GND d 0.00153f
+C15 y VDD 0.27432f
+C16 qb q 0.03411f
+C17 VDD d 0.10258f
+C18 y qb 0.01567f
+C19 y x 0.62474f
+C20 x d 0.00917f
+C21 GND a_42_0# 0
+C22 GND a_26_0# 0
+C23 clk GND 0.09616f
+C24 qb a_42_0# 0
+C25 VDD a_10_93# 0
+C26 GND 0 0.47827f **FLOATING
+C27 q 0 0.17543f **FLOATING
+C28 x 0 0.29175f **FLOATING
+C29 qb 0 0.46133f **FLOATING
+C30 y 0 0.41626f **FLOATING
+C31 d 0 0.49122f **FLOATING
+C32 clk 0 0.95883f **FLOATING
+C33 VDD 0 6.88109f **FLOATING

@@ -1,0 +1,58 @@
+* SPICE3 file created from MAJ_k15.ext - technology: scmos
+
+.option scale=90n
+
+M1000 y b a_10_53# VDD pfet w=60 l=2
++  ad=0.21n pd=67u as=0.18n ps=66u
+M1001 a_27_0# b GND Gnd nfet w=30 l=2
++  ad=0.18n pd=72u as=90p ps=36u
+M1002 a_10_53# a VDD VDD pfet w=60 l=2
++  ad=0.18n pd=66u as=0.3n ps=0.13m
+M1003 a_27_53# c y VDD pfet w=60 l=2
++  ad=0.24n pd=68u as=0.21n ps=67u
+M1004 y a a_10_0# Gnd nfet w=30 l=2
++  ad=0.105n pd=37u as=90p ps=36u
+M1005 a_10_0# b GND Gnd nfet w=30 l=2
++  ad=90p pd=36u as=0.15n ps=70u
+M1006 VDD a a_27_53# VDD pfet w=60 l=2
++  ad=0.18n pd=66u as=0.24n ps=68u
+M1007 GND a a_27_0# Gnd nfet w=30 l=2
++  ad=90p pd=36u as=0.12n ps=38u
+M1008 a_27_0# c y Gnd nfet w=30 l=2
++  ad=0.12n pd=38u as=0.105n ps=37u
+M1009 a_27_53# b VDD VDD pfet w=60 l=2
++  ad=0.36n pd=0.132m as=0.18n ps=66u
+C0 VDD y 0.01283f
+C1 b a_27_0# 0.00319f
+C2 GND a_10_0# 0
+C3 b y 0.06123f
+C4 VDD c 0.01965f
+C5 b c 0.02812f
+C6 VDD b 0.04613f
+C7 b GND 0.0063f
+C8 a a_27_53# 0.00614f
+C9 a a_27_0# 0.0037f
+C10 a_10_53# y 0.0017f
+C11 a y 0.00367f
+C12 VDD a_10_53# 0.0017f
+C13 a c 0.03015f
+C14 y a_27_53# 0.3148f
+C15 VDD a 0.15467f
+C16 a GND 0.00645f
+C17 y a_27_0# 0.1574f
+C18 a b 0.08368f
+C19 c a_27_53# 0.01909f
+C20 VDD a_27_53# 0.67662f
+C21 y a_10_0# 0
+C22 c a_27_0# 0.00247f
+C23 GND a_27_0# 0.32056f
+C24 c y 0.04814f
+C25 b a_27_53# 0.00565f
+C26 a_27_0# 0 0.5782f **FLOATING
+C27 GND 0 0.37905f **FLOATING
+C28 a_27_53# 0 0.85834f **FLOATING
+C29 y 0 0.15859f **FLOATING
+C30 c 0 0.17407f **FLOATING
+C31 b 0 0.83653f **FLOATING
+C32 a 0 0.49489f **FLOATING
+C33 VDD 0 6.00736f **FLOATING

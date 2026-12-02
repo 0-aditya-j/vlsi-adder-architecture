@@ -1,0 +1,163 @@
+TSPC D flip-flop: clock-to-Q, setup and hold time (Aditya-2025112003-Q4)
+
+.include TSMC_180nm.txt
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.param Tclk=2n
+.param Tr=50p
+
+.global gnd vdd
+
+.subckt inv in out k=1
+Mp out in vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn out in gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+.ends
+
+.subckt nand2 a b y k=1
+Mp1 y a vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mp2 y b vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn1 y a x gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mn2 x b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+.ends
+
+.subckt nor2 a b y k=1
+Mp1 u a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mp2 y b u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mn1 y a gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mn2 y b gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+.ends
+
+.subckt aoi21 a1 b1 b2 y k=1
+Mpa u a1 vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb1 y b1 u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb2 y b2 u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mna y a1 gnd gnd CMOSN W={Wu*k} L={L} AS={5*(Wu*k)*LAMBDA} PS={10*LAMBDA+2*(Wu*k)} AD={5*(Wu*k)*LAMBDA} PD={10*LAMBDA+2*(Wu*k)}
+Mnb1 y b1 xb gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb2 xb b2 gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+.ends
+
+.subckt oai21 a b c y k=1
+Mpa u a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb y b u vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpc y c vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mna y a x gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb y b x gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnc x c gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+.ends
+
+.subckt maj_n a b c y k=1
+Mna1 y a n1 gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb1 n1 b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnc y c n2 gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mna2 n2 a gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mnb2 n2 b gnd gnd CMOSN W={2*Wu*k} L={L} AS={5*(2*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(2*Wu*k)} AD={5*(2*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(2*Wu*k)}
+Mpa1 q1 a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb1 y b q1 vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpa2 q2 a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpb2 q2 b vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mpc y c q2 vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+.ends
+
+.subckt dff d clk q kq=1
+M3 n1 d vdd vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M2 x clk n1 vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M1 x d gnd gnd CMOSN W={Wu} L={L} AS={5*(Wu)*LAMBDA} PS={10*LAMBDA+2*(Wu)} AD={5*(Wu)*LAMBDA} PD={10*LAMBDA+2*(Wu)}
+M6 y clk vdd vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M5 y x n2 gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M4 n2 clk gnd gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M9 qb y vdd vdd CMOSP W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M8 qb clk n3 gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+M7 n3 y gnd gnd CMOSN W={2*Wu} L={L} AS={5*(2*Wu)*LAMBDA} PS={10*LAMBDA+2*(2*Wu)} AD={5*(2*Wu)*LAMBDA} PD={10*LAMBDA+2*(2*Wu)}
+Xq qb q inv k={kq}
+.ends
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+
+Vdd vdd gnd 'SUPPLY'
+* clock: rising edges at 1n, 3n, ... ; the 50% point of the second edge (the one under test) is at 3.025n
+Vclk clk gnd pulse(0 'SUPPLY' {0.5*Tclk} {Tr} {Tr} {0.5*Tclk-Tr} {Tclk})
+
+* ---- data: D = v0, goes to v1 at 1.6n (well before the edge, so the flip-flop is in a known state),
+*      then goes to v2 with its 50% point at (3.025n + dly), dly in ps (signed: negative = D changes BEFORE the edge).
+Vv0 v0 gnd 0
+Vv1 v1 gnd 0
+Vv2 v2 gnd 1.8
+Vdl1 dl1 gnd 0
+Bd1 d1 gnd V = v(v0) + (v(v1)-v(v0))*min(max((time-1.6n)/50p,0),1) + (v(v2)-v(v1))*min(max((time-(3.025n-25p)-v(dl1)*1e-12)/50p,0),1)
+* one flip-flop with the specified 20L/10L inverter load
+Xf1 d1 clk q1 dff kq=1
+XL1 q1 load
+
+.control
+shell rm -f q4_table.txt
+* Sweep the data edge across the clock edge and print, for each offset, whether Q captured correctly and the clock-to-Q delay.
+* offset > 0: D changes AFTER the clock edge; offset < 0: D changes BEFORE it.
+* case 0: D rises (Q 0->1)   case 1: D falls (Q 1->0)   case 2: D falls late, 1 held   case 3: D rises late, 0 held
+set ci = 0
+while $ci < 4
+  if $ci = 0
+    set dstart = -60
+    set dstop = 40
+    alter vv0 = 0
+    alter vv1 = 0
+    alter vv2 = 1.8
+    set qe = 1.8
+  end
+  if $ci = 1
+    set dstart = -300
+    set dstop = -40
+    alter vv0 = 1.8
+    alter vv1 = 1.8
+    alter vv2 = 0
+    set qe = 0
+  end
+  if $ci = 2
+    set dstart = -100
+    set dstop = 20
+    alter vv0 = 0
+    alter vv1 = 1.8
+    alter vv2 = 0
+    set qe = 1.8
+  end
+  if $ci = 3
+    set dstart = 0
+    set dstop = 120
+    alter vv0 = 1.8
+    alter vv1 = 0
+    alter vv2 = 1.8
+    set qe = 0
+  end
+  echo "---- case $ci ----   offset(ps)  captured?  tcq(ps)" >> q4_table.txt
+  set dly = $dstart
+  while $dly <= $dstop
+    alter vdl1 = $dly
+    tran 5p 4.5n
+    meas tran qf find v(q1) at=4.2n
+    let ok = (abs(qf - $qe) lt 0.2)
+    if ok gt 0.5
+      if $qe > 1
+        meas tran tc trig v(clk) val=0.9 rise=1 td=2.5n targ v(q1) val=0.9 rise=1 td=2.5n
+      else
+        meas tran tc trig v(clk) val=0.9 rise=1 td=2.5n targ v(q1) val=0.9 fall=1 td=2.5n
+      end
+      let tcps = tc*1e12
+      echo "              $dly      yes       $&tcps" >> q4_table.txt
+    else
+      echo "              $dly      NO" >> q4_table.txt
+    end
+    let nx = $dly + 5
+    set dly = $&nx
+  end
+  let cx = $ci + 1
+  set ci = $&cx
+end
+echo "table written to q4_table.txt"
+shell cat q4_table.txt
+.endc
+.end

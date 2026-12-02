@@ -1,0 +1,43 @@
+* SPICE3 file created from oai21_k15.ext - technology: scmos
+
+.option scale=90n
+
+M1000 a_18_53# b y VDD pfet w=60 l=2
++  ad=0.24n pd=68u as=0.165n ps=66u
+M1001 VDD a a_18_53# VDD pfet w=60 l=2
++  ad=0.3n pd=0.13m as=0.24n ps=68u
+M1002 a_10_0# a GND Gnd nfet w=30 l=2
++  ad=0.15n pd=70u as=0.12n ps=38u
+M1003 GND b a_10_0# Gnd nfet w=30 l=2
++  ad=0.12n pd=38u as=90p ps=36u
+M1004 y c VDD VDD pfet w=30 l=2
++  ad=0.165n pd=66u as=0.15n ps=70u
+M1005 a_10_0# c y Gnd nfet w=30 l=2
++  ad=90p pd=36u as=0.15n ps=70u
+C0 a_10_0# GND 0.31736f
+C1 b GND 0.00355f
+C2 c GND 0
+C3 y GND 0.02064f
+C4 a_10_0# a 0.00917f
+C5 b a 0.04873f
+C6 b a_18_53# 0
+C7 y a_18_53# 0.0017f
+C8 VDD a 0.06606f
+C9 b a_10_0# 0.00917f
+C10 a_10_0# c 0.004f
+C11 y a_10_0# 0.20722f
+C12 b c 0.05477f
+C13 y b 0.04273f
+C14 VDD a_18_53# 0.00176f
+C15 y c 0.11262f
+C16 VDD b 0.03053f
+C17 VDD c 0.09717f
+C18 VDD y 0.18002f
+C19 a GND 0.00412f
+C20 GND 0 0.14965f **FLOATING
+C21 a_10_0# 0 0.09465f **FLOATING
+C22 y 0 0.19528f **FLOATING
+C23 a 0 0.2106f **FLOATING
+C24 b 0 0.14669f **FLOATING
+C25 c 0 0.27063f **FLOATING
+C26 VDD 0 3.72302f **FLOATING

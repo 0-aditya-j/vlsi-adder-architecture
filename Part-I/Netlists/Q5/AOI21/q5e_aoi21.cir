@@ -1,0 +1,105 @@
+Q5e: AOI21 k=0.5, schematic vs post-layout extraction (Aditya-2025112003-Q5e)
+
+.include TSMC_180nm.txt
+.include aoi21_k05_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.global gnd vdd
+
+* schematic transistors and cell, same form as in Q3
+.subckt nm d g s w=1u
+Mn d g s gnd CMOSN W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt pm d g s w=1u
+Mp d g s vdd CMOSP W={w} L={L} AS={5*w*LAMBDA} PS={10*LAMBDA+2*w} AD={5*w*LAMBDA} PD={10*LAMBDA+2*w}
+.ends
+.subckt aoi21 a1 b1 b2 y k=1
+Xpa u a1 vdd pm w={4*Wu*k}
+Xpb1 y b1 u pm w={4*Wu*k}
+Xpb2 y b2 u pm w={4*Wu*k}
+Xna y a1 gnd nm w={Wu*k}
+Xnb1 y b1 xb nm w={2*Wu*k}
+Xnb2 xb b2 gnd nm w={2*Wu*k}
+.ends
+* load: the 20L/10L inverter used in Q3
+.subckt load a
+Xp o a vdd pm w={20*LAMBDA}
+Xn o a gnd nm w={10*LAMBDA}
+.ends
+
+* input vectors (a1 b1 b2), 2 ns each: 000 100 000 010 110 010 011 010 000 001 101 001 011 001 000; only one input changes per step
+Vdd vdd gnd 'SUPPLY'
+Va1 a1 gnd pwl(0 0 2n 0 2.05n 'SUPPLY' 4n 'SUPPLY' 4.05n 0 8n 0 8.05n 'SUPPLY' 10n 'SUPPLY' 10.05n 0 20n 0 20.05n 'SUPPLY' 22n 'SUPPLY' 22.05n 0)
+Vb1 b1 gnd pwl(0 0 6n 0 6.05n 'SUPPLY' 16n 'SUPPLY' 16.05n 0 24n 0 24.05n 'SUPPLY' 26n 'SUPPLY' 26.05n 0)
+Vb2 b2 gnd pwl(0 0 12n 0 12.05n 'SUPPLY' 14n 'SUPPLY' 14.05n 0 18n 0 18.05n 'SUPPLY' 28n 'SUPPLY' 28.05n 0)
+Xs a1 b1 b2 ys aoi21 k=0.5
+Xe a1 b1 b2 ye vdd gnd aoi21_k05
+XLs ys load
+XLe ye load
+* ideal reference output
+Bd1 d1 gnd V = v(a1)>0.9
+Bd2 d2 gnd V = v(b1)>0.9
+Bd3 d3 gnd V = v(b2)>0.9
+Be  e gnd V = SUPPLY*(1-(v(d1)+v(d2)*v(d3)-v(d1)*v(d2)*v(d3)))
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 5p 30n
+* functional check: compare both outputs with the reference at the end of each 2 ns vector
+let bad = 0
+let n = 0
+while n < 15
+  let tt = (2*n+1.8)*1e-9
+  meas tran vs find v(ys) at=$&tt
+  meas tran ve find v(ye) at=$&tt
+  meas tran vr find v(e) at=$&tt
+  let bad = bad + (abs(vs-vr) gt 0.1) + (abs(ve-vr) gt 0.1)
+  let n = n + 1
+end
+* delays (50 %), every arc where y switches
+meas tran thl_a1u_1_s trig v(a1) val=0.9 rise=1 targ v(ys) val=0.9 fall=1
+meas tran thl_a1u_1_e trig v(a1) val=0.9 rise=1 targ v(ye) val=0.9 fall=1
+meas tran tlh_a1d_2_s trig v(a1) val=0.9 fall=1 targ v(ys) val=0.9 rise=1
+meas tran tlh_a1d_2_e trig v(a1) val=0.9 fall=1 targ v(ye) val=0.9 rise=1
+meas tran thl_a1u_4_s trig v(a1) val=0.9 rise=2 targ v(ys) val=0.9 fall=2
+meas tran thl_a1u_4_e trig v(a1) val=0.9 rise=2 targ v(ye) val=0.9 fall=2
+meas tran tlh_a1d_5_s trig v(a1) val=0.9 fall=2 targ v(ys) val=0.9 rise=2
+meas tran tlh_a1d_5_e trig v(a1) val=0.9 fall=2 targ v(ye) val=0.9 rise=2
+meas tran thl_b2u_6_s trig v(b2) val=0.9 rise=1 targ v(ys) val=0.9 fall=3
+meas tran thl_b2u_6_e trig v(b2) val=0.9 rise=1 targ v(ye) val=0.9 fall=3
+meas tran tlh_b2d_7_s trig v(b2) val=0.9 fall=1 targ v(ys) val=0.9 rise=3
+meas tran tlh_b2d_7_e trig v(b2) val=0.9 fall=1 targ v(ye) val=0.9 rise=3
+meas tran thl_a1u_10_s trig v(a1) val=0.9 rise=3 targ v(ys) val=0.9 fall=4
+meas tran thl_a1u_10_e trig v(a1) val=0.9 rise=3 targ v(ye) val=0.9 fall=4
+meas tran tlh_a1d_11_s trig v(a1) val=0.9 fall=3 targ v(ys) val=0.9 rise=4
+meas tran tlh_a1d_11_e trig v(a1) val=0.9 fall=3 targ v(ye) val=0.9 rise=4
+meas tran thl_b1u_12_s trig v(b1) val=0.9 rise=2 targ v(ys) val=0.9 fall=5
+meas tran thl_b1u_12_e trig v(b1) val=0.9 rise=2 targ v(ye) val=0.9 fall=5
+meas tran tlh_b1d_13_s trig v(b1) val=0.9 fall=2 targ v(ys) val=0.9 rise=5
+meas tran tlh_b1d_13_e trig v(b1) val=0.9 fall=2 targ v(ye) val=0.9 rise=5
+echo "---- AOI21 k=0.5: schematic vs extracted (s) ----"
+echo "tpHL (a1 rises, b1=0, b2=0)        sch $&thl_a1u_1_s  ext $&thl_a1u_1_e"
+echo "tpLH (a1 falls, b1=0, b2=0)        sch $&tlh_a1d_2_s  ext $&tlh_a1d_2_e"
+echo "tpHL (a1 rises, b1=1, b2=0)        sch $&thl_a1u_4_s  ext $&thl_a1u_4_e"
+echo "tpLH (a1 falls, b1=1, b2=0)        sch $&tlh_a1d_5_s  ext $&tlh_a1d_5_e"
+echo "tpHL (b2 rises, a1=0, b1=1)        sch $&thl_b2u_6_s  ext $&thl_b2u_6_e"
+echo "tpLH (b2 falls, a1=0, b1=1)        sch $&tlh_b2d_7_s  ext $&tlh_b2d_7_e"
+echo "tpHL (a1 rises, b1=0, b2=1)        sch $&thl_a1u_10_s  ext $&thl_a1u_10_e"
+echo "tpLH (a1 falls, b1=0, b2=1)        sch $&tlh_a1d_11_s  ext $&tlh_a1d_11_e"
+echo "tpHL (b1 rises, a1=0, b2=1)        sch $&thl_b1u_12_s  ext $&thl_b1u_12_e"
+echo "tpLH (b1 falls, a1=0, b2=1)        sch $&tlh_b1d_13_s  ext $&tlh_b1d_13_e"
+echo "wrong outputs (0 expected): $&bad"
+let in_a = v(a1)+8
+let in_b = v(b1)+6
+let in_c = v(b2)+4
+let o_sch = v(ys)+2
+let o_ext = v(ye)
+set curplottitle="Aditya-2025112003-Q5e"
+plot in_a in_b in_c o_sch o_ext
+hardcopy q5e_aoi21.eps in_a in_b in_c o_sch o_ext
+.endc
+.end

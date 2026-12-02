@@ -1,0 +1,24 @@
+* extracted NAND2 k=1 (Magic ext2spice), cleaned with fix_spice.sh; needs .param LAMBDA=0.09u
+* ports swapped on purpose: in the layout input b drives the nMOS next to the output, in the schematic input a does
+.subckt nand2_k1 B A Y VDD GND
+M1000 y b x_10_0 GND CMOSN w={20*LAMBDA} l={2*LAMBDA}
++  ad={100*LAMBDA*LAMBDA} pd={50*LAMBDA} as={70*LAMBDA*LAMBDA} ps={27*LAMBDA}
+M1001 VDD b y VDD CMOSP w={20*LAMBDA} l={2*LAMBDA}
++  ad={100*LAMBDA*LAMBDA} pd={50*LAMBDA} as={70*LAMBDA*LAMBDA} ps={27*LAMBDA}
+M1002 x_10_0 a GND GND CMOSN w={20*LAMBDA} l={2*LAMBDA}
++  ad={70*LAMBDA*LAMBDA} pd={27*LAMBDA} as={100*LAMBDA*LAMBDA} ps={50*LAMBDA}
+M1003 y a VDD VDD CMOSP w={20*LAMBDA} l={2*LAMBDA}
++  ad={70*LAMBDA*LAMBDA} pd={27*LAMBDA} as={100*LAMBDA*LAMBDA} ps={50*LAMBDA}
+C1 y b 0.05748f
+C2 y VDD 0.015f
+C3 b a 0.05947f
+C4 a VDD 0.0239f
+C5 b VDD 0.02349f
+C8 GND a 0.00203f
+C11 y a 0.00157f
+C12 GND 0 0.13466f
+C13 y 0 0.09373f
+C14 b 0 0.11547f
+C15 a 0 0.15723f
+C16 VDD 0 1.42265f
+.ends

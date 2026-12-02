@@ -1,0 +1,70 @@
+Q5a: INV k=1 and k=0.5, schematic vs post-layout extraction (Aditya-2025112003-Q5a)
+
+.include TSMC_180nm.txt
+.include inv_k1_ext.sub
+.include inv_k05_ext.sub
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.global gnd vdd
+
+* schematic cell, same form as in Q3 (widths in metres)
+.subckt inv in out k=1
+Mp out in vdd vdd CMOSP W={2*Wu*k} L={L} AS={5*2*Wu*k*LAMBDA} PS={10*LAMBDA+4*Wu*k} AD={5*2*Wu*k*LAMBDA} PD={10*LAMBDA+4*Wu*k}
+Mn out in gnd gnd CMOSN W={Wu*k}   L={L} AS={5*Wu*k*LAMBDA}   PS={10*LAMBDA+2*Wu*k} AD={5*Wu*k*LAMBDA}   PD={10*LAMBDA+2*Wu*k}
+.ends
+* load: the 20/10 lambda inverter used in Q3
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*20*LAMBDA*LAMBDA} PS={10*LAMBDA+40*LAMBDA} AD={5*20*LAMBDA*LAMBDA} PD={10*LAMBDA+40*LAMBDA}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*10*LAMBDA*LAMBDA} PS={10*LAMBDA+20*LAMBDA} AD={5*10*LAMBDA*LAMBDA} PD={10*LAMBDA+20*LAMBDA}
+.ends
+
+Vdd vdd gnd 'SUPPLY'
+Va a gnd pulse(0 'SUPPLY' 1n 50p 50p 3n 8n)
+Xs1  a ys1  inv k=1
+Xe1  a ye1  vdd gnd inv_k1
+Xs05 a ys05 inv k=0.5
+Xe05 a ye05 vdd gnd inv_k05
+XL1 ys1 load
+XL2 ye1 load
+XL3 ys05 load
+XL4 ye05 load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+tran 1p 8n
+* functional check: A=1 -> Y low, A=0 -> Y high, for all four outputs
+let wrong = 0
+foreach y ys1 ye1 ys05 ye05
+  meas tran lo find v($y) at=3.5n
+  meas tran hi find v($y) at=7.5n
+  let wrong = wrong + (lo gt 0.1) + (hi lt 1.7)
+end
+meas tran thl_s1  trig v(a) val=0.9 rise=1 targ v(ys1)  val=0.9 fall=1
+meas tran tlh_s1  trig v(a) val=0.9 fall=1 targ v(ys1)  val=0.9 rise=1
+meas tran thl_e1  trig v(a) val=0.9 rise=1 targ v(ye1)  val=0.9 fall=1
+meas tran tlh_e1  trig v(a) val=0.9 fall=1 targ v(ye1)  val=0.9 rise=1
+meas tran thl_s05 trig v(a) val=0.9 rise=1 targ v(ys05) val=0.9 fall=1
+meas tran tlh_s05 trig v(a) val=0.9 fall=1 targ v(ys05) val=0.9 rise=1
+meas tran thl_e05 trig v(a) val=0.9 rise=1 targ v(ye05) val=0.9 fall=1
+meas tran tlh_e05 trig v(a) val=0.9 fall=1 targ v(ye05) val=0.9 rise=1
+echo "---- INV: schematic vs extracted (s) ----"
+echo "k=1    tpHL sch $&thl_s1  ext $&thl_e1   tpLH sch $&tlh_s1  ext $&tlh_e1"
+echo "k=0.5  tpHL sch $&thl_s05 ext $&thl_e05  tpLH sch $&tlh_s05 ext $&tlh_e05"
+echo "wrong outputs (0 expected): $&wrong"
+let in_a = v(a)+4
+let o_sch = v(ys1)+2
+let o_ext = v(ye1)
+set curplottitle="Aditya-2025112003-Q5a_k1"
+plot in_a o_sch o_ext
+hardcopy q5a_inv_k1.eps in_a o_sch o_ext
+let o_sch = v(ys05)+2
+let o_ext = v(ye05)
+set curplottitle="Aditya-2025112003-Q5a_k05"
+plot in_a o_sch o_ext
+hardcopy q5a_inv_k05.eps in_a o_sch o_ext
+.endc
+.end

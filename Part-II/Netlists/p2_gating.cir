@@ -1,0 +1,68 @@
+Part-II.2: NOR2_k1 carry-gating cell verification (Aditya-2025112003-P2a)
+
+.include TSMC_180nm.txt
+.include nor2_k1_ext.sub
+* Adjust the filename/subckt name above to match your Q5c extracted NOR2_k1 .sub file
+
+.param SUPPLY=1.8
+.param LAMBDA=0.09u
+.param L={2*LAMBDA}
+.param Wu=0.9u
+.param Tr=50p
+
+.global gnd vdd
+
+.subckt nor2 a b y k=1
+Mp1 u a vdd vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mp2 y b u   vdd CMOSP W={4*Wu*k} L={L} AS={5*(4*Wu*k)*LAMBDA} PS={10*LAMBDA+2*(4*Wu*k)} AD={5*(4*Wu*k)*LAMBDA} PD={10*LAMBDA+2*(4*Wu*k)}
+Mn1 y a gnd gnd CMOSN W={Wu*k}   L={L} AS={5*(Wu*k)*LAMBDA}   PS={10*LAMBDA+2*(Wu*k)}   AD={5*(Wu*k)*LAMBDA}   PD={10*LAMBDA+2*(Wu*k)}
+Mn2 y b gnd gnd CMOSN W={Wu*k}   L={L} AS={5*(Wu*k)*LAMBDA}   PS={10*LAMBDA+2*(Wu*k)}   AD={5*(Wu*k)*LAMBDA}   PD={10*LAMBDA+2*(Wu*k)}
+.ends
+
+.subckt load a
+Mp o a vdd vdd CMOSP W={20*LAMBDA} L={L} AS={5*(20*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(20*LAMBDA)} AD={5*(20*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(20*LAMBDA)}
+Mn o a gnd gnd CMOSN W={10*LAMBDA} L={L} AS={5*(10*LAMBDA)*LAMBDA} PS={10*LAMBDA+2*(10*LAMBDA)} AD={5*(10*LAMBDA)*LAMBDA} PD={10*LAMBDA+2*(10*LAMBDA)}
+.ends
+
+Vdd  vdd  gnd 'SUPPLY'
+* 0-6ns: SIMD_MODE = 0 (8-bit mode, cin1 = ~c4n = c4)
+* 6-12ns: SIMD_MODE = 1 (Dual 4-bit mode, cin1 forced to 0)
+Vmode simd_mode gnd pwl(0 0  6.0n 0  6.05n 'SUPPLY'  12n 'SUPPLY')
+Vc4n  c4n       gnd pulse(0 'SUPPLY' 1n {Tr} {Tr} {1n-Tr} 2n)
+
+* a = simd_mode (nearest VDD), b = c4n (nearest output y)
+Xs simd_mode c4n cin1_s nor2 k=1
+Xe simd_mode c4n cin1_e vdd gnd nor2_k1
+XLs cin1_s load
+XLe cin1_e load
+
+.control
+set hcopypscolor = 1
+set color0 = white
+set color1 = black
+
+tran 2p 12n
+
+* Delay in 8-bit mode (SIMD_MODE = 0): c4n -> cin1
+meas tran tphl_s trig v(c4n) val=0.9 rise=2 targ v(cin1_s) val=0.9 fall=1 td=2.5n
+meas tran tphl_e trig v(c4n) val=0.9 rise=2 targ v(cin1_e) val=0.9 fall=1 td=2.5n
+meas tran tplh_s trig v(c4n) val=0.9 fall=2 targ v(cin1_s) val=0.9 rise=1 td=3.5n
+meas tran tplh_e trig v(c4n) val=0.9 fall=2 targ v(cin1_e) val=0.9 rise=1 td=3.5n
+
+* Check isolation in Dual 4-bit mode (SIMD_MODE = 1): cin1 must stay 0 even while c4n toggles
+meas tran max_mode1_e max v(cin1_e) from=6.5n to=12n
+
+echo "---- NOR2_k1 Carry-Gating Cell (SIMD_MODE=0) ----"
+echo "t_pHL (c4n^ -> cin1v): sch $&tphl_s   ext $&tphl_e"
+echo "t_pLH (c4nv -> cin1^): sch $&tplh_s   ext $&tplh_e"
+echo "Max cin1 in SIMD_MODE=1 (should be ~0V): $&max_mode1_e V"
+
+let p_mode = v(simd_mode) + 6
+let p_c4n  = v(c4n) + 4
+let p_sch  = v(cin1_s) + 2
+let p_ext  = v(cin1_e)
+set curplottitle="Aditya-2025112003-P2a"
+plot p_mode p_c4n p_sch p_ext
+hardcopy fig_p2_gating.eps p_mode p_c4n p_sch p_ext
+.endc
+.end

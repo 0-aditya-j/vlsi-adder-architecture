@@ -1,0 +1,100 @@
+magic
+tech scmos
+timestamp 1796162438
+<< polysilicon >>
+rect 231 1182 233 1204
+rect 231 1177 234 1182
+<< polycontact >>
+rect 234 1177 239 1182
+<< metal1 >>
+rect 530 1585 544 1589
+rect -8 1579 6 1583
+rect 89 1579 103 1583
+rect 270 1580 284 1584
+rect -3 1249 8 1253
+rect 90 1249 101 1253
+rect 205 1252 213 1259
+rect 245 1256 276 1259
+rect 722 1255 736 1259
+rect -3 1065 6 1069
+rect 90 1065 99 1069
+rect 724 1059 738 1063
+rect 832 933 838 994
+rect 820 925 831 929
+rect -3 919 8 923
+rect 91 919 102 923
+rect 835 922 838 933
+rect 695 830 707 840
+rect -3 731 8 735
+rect 93 731 105 735
+rect 832 732 838 922
+rect 818 725 832 729
+rect 835 722 838 732
+rect 832 662 838 722
+rect 722 591 736 595
+rect -3 585 10 589
+rect 90 585 103 589
+rect -3 401 8 405
+rect 89 401 100 405
+rect 185 401 196 405
+rect 722 395 736 399
+rect -9 71 5 75
+rect 90 71 104 75
+rect 273 70 282 74
+rect 526 65 542 69
+rect 826 2 832 8
+<< metal2 >>
+rect 0 672 3 978
+<< m123contact >>
+rect 239 1177 244 1182
+rect 616 726 621 731
+<< metal3 >>
+rect 241 1143 244 1177
+rect 241 1140 350 1143
+rect 347 806 350 1140
+rect 347 803 620 806
+rect 617 731 620 803
+use elm_top  CLA0
+timestamp 1796134675
+transform 1 0 0 0 1 0
+box -12 -2 838 827
+use cla1_core  CLA1
+timestamp 1796158918
+transform 1 0 0 0 -1 1654
+box -12 -2 838 827
+use NOR2_k1  U_gate
+timestamp 1796090413
+transform 1 0 215 0 -1 1274
+box -3 -50 30 115
+<< labels >>
+rlabel metal1 205 1252 213 1259 1 simd_mode
+rlabel space -9 71 9 75 1 a1
+rlabel metal1 90 71 104 75 1 b1
+rlabel metal1 273 70 282 74 1 s0
+rlabel metal1 526 65 542 69 1 s1
+rlabel metal1 -3 401 8 405 1 a0
+rlabel metal1 89 401 100 405 1 b0
+rlabel metal1 185 401 196 405 1 c0
+rlabel metal1 722 395 736 399 1 s3
+rlabel metal1 722 591 736 595 1 s2
+rlabel metal1 818 725 832 729 1 c4_0
+rlabel metal1 -3 731 8 735 1 a3
+rlabel metal1 93 731 105 735 1 b3
+rlabel metal1 90 585 103 589 1 b2
+rlabel metal1 -3 585 10 589 1 a2
+rlabel metal1 -3 919 8 923 1 a7
+rlabel metal1 91 919 102 923 1 b7
+rlabel metal1 820 925 831 929 1 c8
+rlabel metal1 724 1059 738 1063 1 s6
+rlabel metal1 722 1255 736 1259 1 s7
+rlabel metal1 -3 1249 8 1253 1 a4
+rlabel metal1 90 1249 101 1253 1 b4
+rlabel metal1 -3 1065 6 1069 1 a6
+rlabel metal1 90 1065 99 1069 1 b6
+rlabel metal1 -8 1579 6 1583 1 a5
+rlabel metal1 89 1579 103 1583 1 b5
+rlabel metal1 270 1580 284 1584 1 s4
+rlabel metal1 530 1585 544 1589 1 s5
+rlabel metal1 826 2 832 8 1 GND
+rlabel metal1 695 830 707 840 1 VDD
+<< end >>
