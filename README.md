@@ -77,7 +77,7 @@ Extension of the 4-bit ELM core into an 8-bit reconfigurable architecture using 
 | `SIMD_MODE = 0` | Single 8-bit addition | 
 | `SIMD_MODE = 1` | Two independent 4-bit additions | 
 
-* Merged `NOR2_k1` carry-gating cell ($c_{in,1} = \overline{\overline{c_{4,0}} + \text{SIMD\_MODE}}$) tapped directly from internal $\overline{c_{4,0}}$.
+* Merged `NOR2_k1` carry-gating cell ($`c_{in,1} = \overline{\overline{c_{4,0}} + \text{SIMD\_MODE}}`$) tapped directly from internal $\overline{c_{4,0}}$.
 
 * Zero-area-overhead physical layout achieved by placing `NOR2_k1` in the slot vacated by `CLA1`'s removed carry-in DFF.
 
@@ -119,7 +119,7 @@ Structural RTL modeling of both adders, followed by Vivado implementation and ha
 | Energy-Delay Product ($\text{EDP} = P_{\text{avg}} t_{pd}^2$) | $5.134 \times 10^{-21}\text{ J}\cdot\text{s}$ | $4.303 \times 10^{-21}\text{ J}\cdot\text{s}$ **(-16.18%)** | $0.984 \times 10^{-21}\text{ J}\cdot\text{s}$ **(-80.84%)** | 
 | Carry isolation (`CLA0` $\to$ `CLA1`) | N/A | Pass-through | 1.27 mV peak (SPICE) | 
 
-> **Why is the SIMD 8-bit adder faster than the baseline?** Instead of gating $c_{4,0}$ after `CLA0`'s downsized `INV_k05` output inverter, the SIMD design taps internal $\overline{c_{4,0}}$ directly into a single `NOR2_k1` cell ($c_{in,1} = \overline{\overline{c_{4,0}} + \text{SIMD\_MODE}}$). Merging carry inversion and gating provides $2\times$ effective drive across the inter-block `metal3` wire while fitting inside the slot vacated by `CLA1`'s removed carry-in DFF (0% area overhead).
+> **Why is the SIMD 8-bit adder faster than the baseline?** Instead of gating $c_{4,0}$ after `CLA0`'s downsized `INV_k05` output inverter, the SIMD design taps internal $\overline{c_{4,0}}$ directly into a single `NOR2_k1` cell ($`c_{in,1} = \overline{\overline{c_{4,0}} + \text{SIMD\_MODE}}`$). Merging carry inversion and gating provides $2\times$ effective drive across the inter-block `metal3` wire while fitting inside the slot vacated by `CLA1`'s removed carry-in DFF (0% area overhead).
 
 ### FPGA Implementation (Spartan-7 `xc7s50csga324-1`, Boolean Board)
 
